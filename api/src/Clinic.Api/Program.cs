@@ -20,9 +20,11 @@ if (args.Contains("--healthcheck"))
 }
 
 var app = ClinicApp.Build(args);
-await app.Services.GetRequiredService<DataSeeder>().EnsureSeededAsync();
 await app.RunAsync();
 return 0;
+
+/// <summary>Entry point type, public so integration tests can use WebApplicationFactory&lt;Program&gt;.</summary>
+public partial class Program;
 
 namespace Clinic.Api
 {
@@ -37,17 +39,17 @@ namespace Clinic.Api
 
             s.Configure<ClinicOptions>(cfg.GetSection("Clinic"));
             s.Configure<DemoOptions>(cfg.GetSection("Demo"));
-            s.Configure<ClinicStoreOptions>(cfg.GetSection("Store"));
+            s.Configure<DatabaseOptions>(cfg.GetSection("Database"));
             s.Configure<SmsOptions>(cfg.GetSection("Sms"));
             s.Configure<ReminderJobOptions>(cfg.GetSection("Reminders"));
 
             s.AddSingleton(TimeProvider.System);
             s.AddSingleton<LoginThrottle>();
             s.AddSingleton<ClinicClock>();
-            s.AddSingleton<IClinicStore, JsonFileClinicStore>();
+            s.AddClinicDatabase();
             s.AddSingleton<IPasswordHasher<UserRecord>, PasswordHasher<UserRecord>>();
             s.AddSingleton<ISmsSender, FakeSmsSender>();
-            s.AddSingleton<DataSeeder>();
+            s.AddScoped<DataSeeder>();
             s.AddScoped<AccountService>();
             s.AddScoped<AppointmentService>();
             s.AddScoped<ClientService>();
@@ -90,8 +92,8 @@ namespace Clinic.Api
             // Token encryption keys survive restarts when a key folder is configured (a volume in Docker).
             var dp = s.AddDataProtection().SetApplicationName("clinic-booking");
             if (cfg["DataProtection:KeysPath"] is { Length: > 0 } keys) dp.PersistKeysToFileSystem(new DirectoryInfo(keys));
-            s.AddHealthChecks().AddCheck<StoreHealthCheck>("store");
-            s.AddEndpointsApiExplorer();
+            s.AddHealthChecks().AddCheck<DatabaseHealthCheck>("database");
+            s.AddClinicOpenApi();
             s.AddCors(o => o.AddPolicy("dev", p => p.WithOrigins(cfg.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:4200"])
                 .AllowAnyHeader().AllowAnyMethod()));
 
@@ -116,7 +118,7 @@ namespace Clinic.Api
             app.UseRateLimiter();
             app.UseAuthorization();
             app.MapClinicApi();
-            app.MapOpenApiDocument();
+            app.MapClinicOpenApi();
             // Unknown API paths stay API errors (404 problem details), never the SPA's index.html.
             app.MapFallback("/api/{**rest}", () => Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Not Found", detail: "No such API endpoint.")).AllowAnonymous();
             if (webFiles is not null) app.MapFallbackToFile("index.html", new StaticFileOptions { FileProvider = webFiles }).AllowAnonymous();

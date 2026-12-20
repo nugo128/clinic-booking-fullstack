@@ -1,27 +1,16 @@
 <Project>
   <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
-  <!--
-    Test projects. UseXunit=false (default, no packages): the tests compile against TestKit/MiniXunit.cs
-    and run as a console app (dotnet run in the test project). UseXunit=true: real xUnit v3 with dotnet test.
-  -->
   <PropertyGroup>
-    <UseXunit Condition="'$(UseXunit)' == ''">false</UseXunit>
     <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <!-- Test names read better with underscores; public test classes are required by xUnit. -->
-    <NoWarn>$(NoWarn);CA1707;CA1515;CA2007;CA1861</NoWarn>
+    <!-- Underscored test names, public test classes; tests are short and do not thread cancellation tokens (xUnit1051). -->
+    <NoWarn>$(NoWarn);CA1707;CA1515;CA2007;CA1861;xUnit1051</NoWarn>
   </PropertyGroup>
-  <ItemGroup Condition="'$(UseXunit)' != 'true'">
-    <Compile Include="$(MSBuildThisFileDirectory)TestKit/MiniXunit.cs" Link="TestKit/MiniXunit.cs" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(UseXunit)' == 'true'">
-    <PackageReference Include="xunit.v3" Version="3.2.1" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
-    <PackageReference Include="coverlet.collector" Version="6.0.4" />
-  </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

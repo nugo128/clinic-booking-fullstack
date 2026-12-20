@@ -12,8 +12,9 @@ bin/
 obj/
 *.user
 TestResults/
-api/src/Clinic.Api/data/*
-!api/src/Clinic.Api/data/.gitkeep
+*.db
+*.db-shm
+*.db-wal
 
 # Local work, secrets, OS files
 _work/

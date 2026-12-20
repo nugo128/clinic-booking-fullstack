@@ -40,50 +40,54 @@ Demo accounts (sample data, **demo only**; password for all: `Demo123!`):
 
 ## Architecture
 ```
-Angular 22 SPA ──HTTP/JSON──► ASP.NET Core 10 Minimal API ──► IClinicStore ──► JSON file store
+Angular 22 SPA ──HTTP/JSON──► ASP.NET Core 10 Minimal API ──► EF Core 10 ──► PostgreSQL 18 (or SQLite for zero-setup runs)
  (ClinicApi interface)          auth · rules · ProblemDetails
    ├─ HttpClinicApi              ReminderDispatcher (BackgroundService) ──► ISmsSender (fake provider; Twilio-ready seam)
    └─ DemoClinicApi ─► FakeBackend (same rules + DTOs, runs in the browser for GitHub Pages)
 ```
 - **One set of rules, two languages.** `Clinic.Domain` (C#) and `web/src/app/domain` (TypeScript) implement the booking rules, status transitions, reminder policy and stats. Both are tested against the same file, [`shared/rule-cases.json`](shared/rule-cases.json) (39 booking cases, 19 transitions, formats, reminders, stats), and both sample-data generators must reproduce the same 923-row snapshot.
-- **Race-safe booking.** Writes run one at a time on a copy of the data (validate → insert → audit → commit), so ten parallel requests for one slot create exactly one appointment (tested). Planned: a PostgreSQL store (EF Core) with an exclusion constraint for the same guarantee across several servers.
+- **Double booking is impossible at the database level.** PostgreSQL holds an exclusion constraint over each doctor's appointment time ranges; the API checks the rules first and, if a concurrent request wins the race, returns the same specific error. Ten parallel requests for one slot create exactly one appointment (tested on PostgreSQL).
+- **Append-only audit log**, enforced by a database trigger; every change is written in the same transaction as the audit entry.
 - **Errors are RFC 9457 ProblemDetails** with a `traceId`; validation errors carry per-field messages *and* machine codes, which the UI maps onto the form.
-- **Optimistic concurrency**: every appointment has a `version`; a stale edit gets `409` "This appointment was changed by someone else."
-- **OpenAPI 3.1** generated from the endpoints at `/openapi/v1.json`, Swagger UI at `/docs`.
-- **Zero third-party packages in the back end, on purpose.** Everything comes from the ASP.NET Core 10 shared framework: built-in bearer tokens, `PasswordHasher`, rate limiting, health checks, `BackgroundService`, and OpenAPI built from endpoint metadata with `System.Text.Json`'s schema exporter. Storage sits behind `IClinicStore` (a JSON file today); EF Core + PostgreSQL, JWT and xunit.v3 are the planned next steps behind the same interfaces. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Optimistic concurrency**: every appointment has a `version` (an EF Core concurrency token); a stale edit gets `409` "This appointment was changed by someone else."
+- **OpenAPI 3.1** from ASP.NET Core's built-in generator at `/openapi/v1.json`, Swagger UI at `/docs`.
+- **Lean dependencies:** EF Core (Npgsql, SQLite) and Microsoft.AspNetCore.OpenApi; auth uses ASP.NET Core's built-in bearer tokens and `PasswordHasher`. Code-first migrations are committed. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Run locally
-**Docker (recommended):** `docker compose up --build`, then open http://localhost:8080. `docker compose down -v` resets the data.
+**Docker (recommended):** `docker compose up --build`, then open http://localhost:8080. This starts PostgreSQL 18, the API (migrates and seeds the sample clinic on start-up) and the web app behind nginx. `docker compose down -v` deletes the database volume.
 
 **Without Docker** (.NET 10 SDK + Node 22.12+):
 ```sh
-cd api && dotnet run --project src/Clinic.Api          # API on http://localhost:5080 (docs: /docs)
+# API on http://localhost:5080 (docs: /docs). Development settings expect PostgreSQL on localhost (user/password clinic) …
+cd api && dotnet run --project src/Clinic.Api
+# … or run with no database server at all (SQLite file):
+cd api && dotnet run --project src/Clinic.Api -- --Database:Provider=Sqlite "--ConnectionStrings:Clinic=Data Source=clinic.db"
 cd web && npm ci && npm start                           # app on http://localhost:4200, proxies /api to :5080
 ```
 Browser-only demo: `cd web && npm run build:demo && npm run serve:demo` → http://localhost:4317/clinic-booking-fullstack/
 
-Useful settings (env vars or `appsettings.json`): `Clinic__TimeZone` (default `America/Los_Angeles`), `Clinic__FixedNow=2026-12-21T10:30` (pin the clock for demos), `Sms__FakeFailureRate`, `Reminders__PollSeconds`, `Demo__Seed` / `Demo__AllowReset` (sample data and the admin reset; off by default, on in Development and Docker).
+Useful settings (env vars or `appsettings.json`): `ConnectionStrings__Clinic`, `Database__Provider` (`Postgres` | `Sqlite`), `Clinic__TimeZone` (default `America/Los_Angeles`), `Clinic__FixedNow=2026-12-21T10:30` (pin the clock for demos), `Sms__FakeFailureRate`, `Reminders__PollSeconds`, `Demo__Seed` / `Demo__AllowReset` (sample data and the admin reset; off by default, on in Development and Docker).
 
 ## Tests
 ```sh
-cd api && dotnet run --project tests/Clinic.Domain.Tests   # 88 checks: shared rule vectors, generator parity with TypeScript
-cd api && dotnet run --project tests/Clinic.Api.Tests      # 16 HTTP integration tests: login lockout, role matrix, doctor data scoping, overlap, 409, parallel booking, reminder job, audit, OpenAPI
+cd api && dotnet test      # xUnit v3: 88 domain checks (shared rule vectors, generator parity) + 18 integration tests on PostgreSQL
+                           # (WebApplicationFactory; TEST_PG=Host=localhost;Username=clinic;Password=clinic is the default)
 cd web && npm test                                         # 141 Vitest tests: shared vectors, demo back end, guards, interceptors, session
 cd web && npm run build:demo && npx playwright test smoke                 # E2E vs the browser-only build (0 console errors, 0 server calls)
-cd web && npm run build && E2E_TARGET=api npx playwright test smoke       # same E2E vs the real API
+cd web && npm run build && E2E_TARGET=api npx playwright test smoke       # same E2E vs the real API (fresh SQLite database)
 ```
-The .NET tests are written against the xUnit API but run by a small in-repo runner (`api/tests/TestKit/MiniXunit.cs`), so the repository needs no package restore; `-p:UseXunit=true` switches them to xunit.v3 and `dotnet test`. CI (GitHub Actions) runs all of it plus Docker image builds on every push.
+The integration tests cover login lockout, the role matrix, doctor data scoping, the overlap message and code, `409`, parallel booking, the reminder job with retries, the audit log, OpenAPI, and the exclusion constraint and append-only trigger directly in the database. CI (GitHub Actions) runs all of it against a `postgres:18` service container, checks the migrations match the model, and builds the Docker images on every push.
 
 ## Project structure
 ```
-api/      Clinic.Domain (pure C#) · Clinic.Infrastructure (store, SMS, seeding, audit) · Clinic.Api (endpoints, auth, job, OpenAPI) · tests/
+api/      Clinic.Domain (pure C#) · Clinic.Infrastructure (EF Core, migrations, SMS, seeding, audit) · Clinic.Api (endpoints, auth, job, OpenAPI) · tests/
 web/      Angular app: core/ (API interface, auth, guards) · domain/ (TS rules) · data/ (demo back end) · features/ (pages) · e2e/ (Playwright)
 shared/   rule-cases.json + generator snapshot, used by both test suites
 docs/     ARCHITECTURE.md, screenshots
 ```
 
 ## What a production build adds
-A real SMS/email provider behind `ISmsSender`; PostgreSQL via EF Core with migrations and an exclusion constraint; refresh tokens, lockout and MFA; hosting, backups and monitoring; a privacy/compliance review (HIPAA/GDPR as applicable). This demo stores no real patient data and claims no compliance.
+A real SMS/email provider behind `ISmsSender`; refresh tokens, lockout and MFA; hosting, backups and monitoring; a privacy/compliance review (HIPAA/GDPR as applicable). This demo stores no real patient data and claims no compliance.
 
 ## Related
 The front-end-only version of the same product (github.com/nugo128/clinic-booking-demo) shares this design system and these messages; this repository adds the real back end, sign-in, roles, the background job and the audit trail.

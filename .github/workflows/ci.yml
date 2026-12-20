@@ -14,9 +14,24 @@ permissions:
 
 jobs:
   api:
-    name: API (.NET 10)
+    name: API (.NET 10, PostgreSQL 18)
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: api } }
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: clinic
+          POSTGRES_PASSWORD: clinic
+          POSTGRES_DB: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clinic"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_PG: Host=localhost;Port=5432;Username=clinic;Password=clinic
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      TESTINGPLATFORM_TELEMETRY_OPTOUT: "1"
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-dotnet@v5
@@ -24,10 +39,10 @@ jobs:
           global-json-file: api/global.json
       - name: Build (warnings are errors)
         run: dotnet build Clinic.slnx -c Release -warnaserror
-      - name: Domain tests (shared rule vectors + generator parity)
-        run: dotnet run --project tests/Clinic.Domain.Tests -c Release --no-build
-      - name: API integration tests
-        run: dotnet run --project tests/Clinic.Api.Tests -c Release --no-build
+      - name: Migrations are up to date with the model
+        run: dotnet tool restore && dotnet ef migrations has-pending-model-changes --project src/Clinic.Infrastructure --startup-project src/Clinic.Infrastructure --no-build --configuration Release
+      - name: Tests (domain + integration on PostgreSQL)
+        run: dotnet test --solution Clinic.slnx -c Release --no-build
 
   web:
     name: Web (Angular 22)

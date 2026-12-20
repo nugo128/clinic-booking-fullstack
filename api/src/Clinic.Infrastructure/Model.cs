@@ -28,6 +28,8 @@ public sealed class ClientRecord
     public int? BirthYear { get; set; }
     /// <summary>Lower-case, accent-free "first last" for search.</summary>
     public required string SearchKey { get; set; }
+    /// <summary>Lower-case, accent-free "last first" for a stable, accent-insensitive sort on every database.</summary>
+    public required string SortKey { get; set; }
     public DateOnly CreatedAt { get; set; }
 }
 
@@ -44,7 +46,7 @@ public sealed class AppointmentRecord
     public AppointmentStatus Status { get; set; }
     public string Notes { get; set; } = "";
     public int? ArrivedAtMin { get; set; }
-    /// <summary>Optimistic-concurrency token; every change increments it.</summary>
+    /// <summary>Optimistic-concurrency token (EF concurrency token); every change increments it.</summary>
     public int Version { get; set; } = 1;
     public DateTime CreatedAt { get; set; }
     public string CreatedBy { get; set; } = "system";
@@ -65,7 +67,7 @@ public sealed class ReminderRecord
     /// <summary>Next try, clinic-local; moves forward after a transient failure.</summary>
     public DateTime ScheduledAt { get; set; }
     public int Attempts { get; set; }
-    /// <summary>Claim lease: a dispatcher owns the row until then (safe with several API instances).</summary>
+    /// <summary>Claim lease: a dispatcher owns the row until then (claims use FOR UPDATE SKIP LOCKED on PostgreSQL).</summary>
     public DateTime? LockedUntil { get; set; }
     public DateTime? SentAt { get; set; }
     public DateTime? AttemptedAt { get; set; }
@@ -93,24 +95,9 @@ public sealed class AuditRecord
 
 public sealed record AuditChange(string? From, string? To);
 
-public sealed class IdCounters
+/// <summary>Small key/value table: which day the sample data was built for.</summary>
+public sealed class AppSetting
 {
-    public int Client { get; set; } = 1;
-    public int Appointment { get; set; } = 1;
-    public int Reminder { get; set; } = 1;
-    public long Audit { get; set; } = 1;
-}
-
-/// <summary>The whole clinic database for the JSON-file store.</summary>
-public sealed class ClinicData
-{
-    public int SchemaVersion { get; set; } = 1;
-    public DateOnly? SeededFor { get; set; }
-    public List<UserRecord> Users { get; set; } = [];
-    public List<ClientRecord> Clients { get; set; } = [];
-    public List<AppointmentRecord> Appointments { get; set; } = [];
-    public List<ReminderRecord> Reminders { get; set; } = [];
-    /// <summary>Append-only: the store exposes no way to change or remove entries (demo reset rebuilds the whole database).</summary>
-    public List<AuditRecord> Audit { get; set; } = [];
-    public IdCounters Next { get; set; } = new();
+    public required string Key { get; set; }
+    public required string Value { get; set; }
 }

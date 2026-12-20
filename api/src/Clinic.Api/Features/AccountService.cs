@@ -5,12 +5,13 @@ using Clinic.Infrastructure;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace Clinic.Api.Features;
 
 /// <summary>Sign-in (PBKDF2 password hashes via PasswordHasher, failures audited) and token issuing.</summary>
-public sealed class AccountService(IClinicStore store, ClinicClock clock, IPasswordHasher<UserRecord> hasher, IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider time, LoginThrottle throttle)
+public sealed class AccountService(ClinicDbContext db, ClinicClock clock, IPasswordHasher<UserRecord> hasher, IOptionsMonitor<BearerTokenOptions> bearer, TimeProvider time, LoginThrottle throttle)
 {
     public async Task<LoginResponse> LoginAsync(LoginRequest req, string? ip, CancellationToken ct)
     {
@@ -20,19 +21,20 @@ public sealed class AccountService(IClinicStore store, ClinicClock clock, IPassw
         {
             throw new ApiProblemException(StatusCodes.Status429TooManyRequests, "Too Many Requests", "Too many sign-in attempts. Wait a minute and try again.");
         }
-        var user = await store.WriteAsync(d =>
+        var u = await db.Users.FirstOrDefaultAsync(x => x.IsActive && x.Email == email, ct).ConfigureAwait(false);
+        var ok = u is not null && hasher.VerifyHashedPassword(u, u.PasswordHash, req.Password ?? "") != PasswordVerificationResult.Failed;
+        UserRecord? user = null;
+        if (!ok)
         {
-            var u = d.Users.FirstOrDefault(x => x.IsActive && string.Equals(x.Email, email, StringComparison.Ordinal));
-            var ok = u is not null && hasher.VerifyHashedPassword(u, u.PasswordHash, req.Password ?? "") != PasswordVerificationResult.Failed;
-            if (!ok)
-            {
-                AuditWriter.Append(d, clock, null, "auth.login_failed", "user", u?.Id, $"Failed sign-in for {(email.Length > 0 ? email : "(empty email)")}", ip: ip);
-                return null;
-            }
-            u!.LastLoginAt = clock.NowMinute;
-            AuditWriter.Append(d, clock, new AuditActor(u.Id, u.Email, u.Role.ToString()), "auth.login", "user", u.Id, $"{u.DisplayName} signed in", ip: ip);
-            return u;
-        }, ct).ConfigureAwait(false);
+            AuditWriter.Append(db, clock, null, "auth.login_failed", "user", u?.Id, $"Failed sign-in for {(email.Length > 0 ? email : "(empty email)")}", ip: ip);
+        }
+        else
+        {
+            user = u!;
+            user.LastLoginAt = clock.NowMinute;
+            AuditWriter.Append(db, clock, new AuditActor(user.Id, user.Email, user.Role.ToString()), "auth.login", "user", user.Id, $"{user.DisplayName} signed in", ip: ip);
+        }
+        await db.SaveChangesAsync(ct).ConfigureAwait(false);
         // Same answer for unknown email and wrong password, so accounts can't be enumerated.
         if (user is null) throttle.RecordFailure(email, ip);
         else throttle.Reset(email, ip);

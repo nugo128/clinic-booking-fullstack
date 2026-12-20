@@ -5,17 +5,16 @@ namespace Clinic.Infrastructure;
 /// <summary>Who did it: a staff member, or null for the system (reminder job, seeding).</summary>
 public sealed record AuditActor(string Id, string Email, string Role);
 
-/// <summary>Appends audit entries inside the same unit of work as the change they describe.</summary>
+/// <summary>Adds audit entries to the same DbContext (and so the same SaveChanges / transaction) as the change they describe.</summary>
 public static class AuditWriter
 {
-    public static void Append(ClinicData d, ClinicClock clock, AuditActor? actor, string action, string entityType, string? entityId,
+    public static void Append(ClinicDbContext db, ClinicClock clock, AuditActor? actor, string action, string entityType, string? entityId,
         string summary, Dictionary<string, AuditChange>? changes = null, string? ip = null)
     {
-        ArgumentNullException.ThrowIfNull(d);
+        ArgumentNullException.ThrowIfNull(db);
         ArgumentNullException.ThrowIfNull(clock);
-        d.Audit.Add(new AuditRecord
+        db.AuditLog.Add(new AuditRecord
         {
-            Id = d.Next.Audit++,
             At = clock.UtcNow,
             ActorUserId = actor?.Id,
             ActorEmail = actor?.Email ?? "system",

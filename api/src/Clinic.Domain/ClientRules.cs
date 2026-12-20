@@ -33,6 +33,9 @@ public static class ClientRules
         return sb.ToString().Trim();
     }
 
+    /// <summary>Sort key "last first" (accent- and case-insensitive), as the client list is ordered.</summary>
+    public static string SortKey(string firstName, string lastName) => $"{SearchKey(lastName)} {SearchKey(firstName)}";
+
     public static string DigitsOnly(string? s) => s is null ? "" : string.Concat(s.Where(char.IsAsciiDigit));
 
     /// <summary>The 10 digits of a US phone (a leading country code 1 is dropped), or null.</summary>

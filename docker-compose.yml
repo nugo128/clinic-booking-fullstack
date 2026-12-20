@@ -1,10 +1,28 @@
 # Full stack on your machine:  docker compose up --build   →   http://localhost:8080
 # API docs (Swagger UI):          http://localhost:8080/docs
-# Reset everything:               docker compose down -v
+# Reset everything:               docker compose down -v   (removes the database volume)
 services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: clinic
+      POSTGRES_USER: clinic
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-clinic-dev-only}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U clinic -d clinic"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
   api:
     build: ./api
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
+      ConnectionStrings__Clinic: Host=db;Port=5432;Database=clinic;Username=clinic;Password=${POSTGRES_PASSWORD:-clinic-dev-only}
       ASPNETCORE_ENVIRONMENT: Production
       Clinic__TimeZone: ${CLINIC_TIME_ZONE:-America/Los_Angeles}
       Demo__Seed: "true"
@@ -27,3 +45,4 @@ services:
 
 volumes:
   clinic-data:
+  pgdata:

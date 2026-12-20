@@ -4,11 +4,12 @@ using System.Text.Json;
 using Clinic.Api.Infrastructure;
 using Clinic.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
-using static Clinic.Api.Tests.ApiHost;
+using Microsoft.EntityFrameworkCore;
+using static Clinic.Api.Tests.ClinicApiFactory;
 
 namespace Clinic.Api.Tests;
 
-/// <summary>Integration tests over real HTTP against the composed API (auth, roles, rules, ProblemDetails, audit, job).</summary>
+/// <summary>Integration tests through the full HTTP pipeline against PostgreSQL (auth, roles, rules, ProblemDetails, audit, job).</summary>
 public sealed class ApiTests
 {
     private static async Task<JsonElement> Problem(HttpResponseMessage res) => await res.Content.ReadFromJsonAsync<JsonElement>(Json);
@@ -25,14 +26,14 @@ public sealed class ApiTests
     [Fact]
     public async Task Login_returns_a_token_and_rejects_bad_passwords_with_problem_details()
     {
-        await using var api = await StartAsync();
-        var ok = await api.Http.PostAsJsonAsync("/api/auth/login", new { email = "FrontDesk@linden.demo", password = DemoAccounts.Password });
+        await using var api = new ClinicApiFactory();
+        var ok = await api.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = "FrontDesk@linden.demo", password = DemoAccounts.Password });
         Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
         var body = (await ok.Content.ReadFromJsonAsync<LoginResponse>(Json))!;
         Assert.Equal("FrontDesk", body.User.Role);
         Assert.True(body.AccessToken.Length > 40);
 
-        var bad = await api.Http.PostAsJsonAsync("/api/auth/login", new { email = "frontdesk@linden.demo", password = "wrong" });
+        var bad = await api.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = "frontdesk@linden.demo", password = "wrong" });
         Assert.Equal(HttpStatusCode.Unauthorized, bad.StatusCode);
         var p = await Problem(bad);
         Assert.Equal("Email or password is incorrect.", p.GetProperty("detail").GetString());
@@ -42,32 +43,32 @@ public sealed class ApiTests
     [Fact]
     public async Task Login_allows_5_failures_per_account_and_IP_per_minute()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         HttpResponseMessage? last = null;
-        for (var i = 0; i < 6; i++) last = await api.Http.PostAsJsonAsync("/api/auth/login", new { email = "frontdesk@linden.demo", password = "nope" });
+        for (var i = 0; i < 6; i++) last = await api.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = "frontdesk@linden.demo", password = "nope" });
         Assert.Equal(HttpStatusCode.TooManyRequests, last!.StatusCode);
         Assert.Equal("Too many sign-in attempts. Wait a minute and try again.", (await Problem(last)).GetProperty("detail").GetString());
         // Other accounts from the same address are not locked out.
-        var other = await api.Http.PostAsJsonAsync("/api/auth/login", new { email = "admin@linden.demo", password = DemoAccounts.Password });
+        var other = await api.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = "admin@linden.demo", password = DemoAccounts.Password });
         Assert.Equal(HttpStatusCode.OK, other.StatusCode);
         // After a minute the account can try again.
         api.Time.Advance(TimeSpan.FromMinutes(1.1));
-        var again = await api.Http.PostAsJsonAsync("/api/auth/login", new { email = "frontdesk@linden.demo", password = DemoAccounts.Password });
+        var again = await api.CreateClient().PostAsJsonAsync("/api/auth/login", new { email = "frontdesk@linden.demo", password = DemoAccounts.Password });
         Assert.Equal(HttpStatusCode.OK, again.StatusCode);
     }
 
     [Fact]
     public async Task Everything_under_api_requires_a_token()
     {
-        await using var api = await StartAsync();
-        Assert.Equal(HttpStatusCode.Unauthorized, (await api.Http.GetAsync("/api/meta")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await api.Http.GetAsync("/health/ready")).StatusCode);
+        await using var api = new ClinicApiFactory();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync("/api/meta")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await api.CreateClient().GetAsync("/health/ready")).StatusCode);
     }
 
     [Fact]
     public async Task Role_matrix_is_enforced_server_side()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var (fd, doc, admin) = (await api.FrontDesk(), await api.DoctorOkafor(), await api.Admin());
         (string Url, HttpStatusCode FrontDesk, HttpStatusCode Doctor, HttpStatusCode Admin)[] matrix =
         [
@@ -92,7 +93,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Doctors_only_ever_see_their_own_appointments()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var doc = await api.DoctorOkafor();
         var list = (await doc.GetFromJsonAsync<List<AppointmentDto>>("/api/appointments?date=2026-12-21&doctorId=d2", Json))!;
         Assert.True(list.Count > 0);
@@ -104,7 +105,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Doctors_only_see_their_own_patients_in_the_client_list()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var all = (await (await api.FrontDesk()).GetFromJsonAsync<Paged<ClientSummaryDto>>("/api/clients?pageSize=200", Json))!;
         var doc = await api.DoctorOkafor();
         var mine = (await doc.GetFromJsonAsync<Paged<ClientSummaryDto>>("/api/clients?pageSize=200", Json))!;
@@ -118,7 +119,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Unknown_api_paths_are_404_problem_details_and_bad_dates_say_so()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var fd = await api.FrontDesk();
         Assert.Equal(HttpStatusCode.NotFound, (await fd.GetAsync("/api/nope")).StatusCode);
         var bad = await fd.GetAsync("/api/appointments?date=21-12-2026");
@@ -128,7 +129,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Booking_creates_a_reminder_and_an_audit_entry()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var fd = await api.FrontDesk();
         var start = await FreeSlot(fd, "d3", "2026-12-23", "s6");
         var res = await fd.PostAsJsonAsync("/api/appointments", Booking(1, "d3", "s6", "2026-12-23", start));
@@ -146,7 +147,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Overlap_is_rejected_with_the_exact_message_and_code()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var fd = await api.FrontDesk();
         var start = await FreeSlot(fd, "d3", "2026-12-23", "s6");
         (await fd.PostAsJsonAsync("/api/appointments", Booking(1, "d3", "s6", "2026-12-23", start))).EnsureSuccessStatusCode();
@@ -163,7 +164,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Ten_parallel_bookings_of_one_slot_produce_exactly_one_appointment()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var fd = await api.FrontDesk();
         var start = await FreeSlot(fd, "d4", "2026-12-24", "s1");
         var results = await Task.WhenAll(Enumerable.Range(1, 10).Select(i => fd.PostAsJsonAsync("/api/appointments", Booking(i, "d4", "s1", "2026-12-24", start))));
@@ -174,7 +175,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Stale_versions_get_409_and_moves_reschedule_the_reminder()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var fd = await api.FrontDesk();
         var start = await FreeSlot(fd, "d3", "2026-12-23", "s6");
         var a = (await (await fd.PostAsJsonAsync("/api/appointments", Booking(1, "d3", "s6", "2026-12-23", start))).Content.ReadFromJsonAsync<AppointmentDto>(Json))!;
@@ -191,7 +192,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Status_rules_are_enforced_and_doctors_are_limited_to_in_room_changes()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var fd = await api.FrontDesk();
         var start = await FreeSlot(fd, "d1", "2026-12-23", "s1");
         var a = (await (await fd.PostAsJsonAsync("/api/appointments", Booking(1, "d1", "s1", "2026-12-23", start))).Content.ReadFromJsonAsync<AppointmentDto>(Json))!;
@@ -204,7 +205,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Reminder_job_sends_due_reminders_and_retries_transient_failures()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var fd = await api.FrontDesk();
         var start = await FreeSlot(fd, "d4", "2026-12-22", "s1", before: "10:30"); // within 24 h → due now
         var a = (await (await fd.PostAsJsonAsync("/api/appointments", Booking(1, "d4", "s1", "2026-12-22", start))).Content.ReadFromJsonAsync<AppointmentDto>(Json))!;
@@ -227,7 +228,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Invalid_phones_fail_permanently_and_manual_retry_fails_again()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         var fd = await api.FrontDesk();
         var start = await FreeSlot(fd, "d1", "2026-12-22", "s1", before: "10:30");
         var a = (await (await fd.PostAsJsonAsync("/api/appointments", Booking(5, "d1", "s1", "2026-12-22", start))).Content.ReadFromJsonAsync<AppointmentDto>(Json))!;
@@ -241,7 +242,7 @@ public sealed class ApiTests
     [Fact]
     public async Task Demo_reset_is_admin_only_and_restarts_the_audit_log()
     {
-        await using var api = await StartAsync();
+        await using var api = new ClinicApiFactory();
         Assert.Equal(HttpStatusCode.Forbidden, (await (await api.FrontDesk()).PostAsync("/api/admin/demo-reset", null)).StatusCode);
         var admin = await api.Admin();
         Assert.Equal(HttpStatusCode.NoContent, (await admin.PostAsync("/api/admin/demo-reset", null)).StatusCode);
@@ -252,13 +253,43 @@ public sealed class ApiTests
     [Fact]
     public async Task OpenApi_document_describes_every_endpoint()
     {
-        await using var api = await StartAsync();
-        var doc = await api.Http.GetFromJsonAsync<JsonElement>("/openapi/v1.json");
+        await using var api = new ClinicApiFactory();
+        var doc = await api.CreateClient().GetFromJsonAsync<JsonElement>("/openapi/v1.json");
         var paths = doc.GetProperty("paths");
         foreach (var p in new[] { "/api/auth/login", "/api/appointments", "/api/appointments/{id}/status", "/api/reminders/{id}/send", "/api/audit" })
         {
             Assert.True(paths.TryGetProperty(p, out _), $"missing {p}");
         }
         Assert.True(doc.GetProperty("components").GetProperty("schemas").TryGetProperty("AppointmentDto", out _));
+    }
+
+    [Fact]
+    public async Task Database_rejects_overlapping_bookings_even_without_the_api_rules()
+    {
+        await using var api = new ClinicApiFactory();
+        _ = api.CreateClient(); // start the host: migrate + seed
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        var existing = await db.Appointments.AsNoTracking().FirstAsync(a => a.Status == Clinic.Domain.AppointmentStatus.Confirmed);
+        db.Appointments.Add(new AppointmentRecord
+        {
+            ClientId = existing.ClientId, DoctorId = existing.DoctorId, ServiceId = existing.ServiceId, Date = existing.Date,
+            StartMin = existing.StartMin, DurationMin = existing.DurationMin, PriceCents = existing.PriceCents,
+            Status = Clinic.Domain.AppointmentStatus.Confirmed, CreatedAt = new DateTime(2026, 12, 1), UpdatedAt = new DateTime(2026, 12, 1),
+        });
+        var ex = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
+        Assert.True(ClinicDatabase.IsOverlapViolation(ex), ex.InnerException?.Message);
+    }
+
+    [Fact]
+    public async Task Audit_log_is_append_only_in_the_database()
+    {
+        await using var api = new ClinicApiFactory();
+        _ = api.CreateClient();
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ClinicDbContext>();
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => db.Database.ExecuteSqlRawAsync("UPDATE audit_log SET summary = 'edited'"));
+        Assert.Contains("append-only", ex.Message);
+        await Assert.ThrowsAnyAsync<Exception>(() => db.Database.ExecuteSqlRawAsync("DELETE FROM audit_log"));
     }
 }
