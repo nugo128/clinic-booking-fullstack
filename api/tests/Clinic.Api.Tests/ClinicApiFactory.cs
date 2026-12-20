@@ -80,7 +80,8 @@ public sealed class ClinicApiFactory : WebApplicationFactory<Program>
     {
         await base.DisposeAsync();
         NpgsqlConnection.ClearAllPools();
-        await using var conn = new NpgsqlConnection(PgServer);
+        // Connect to the maintenance database: TEST_PG may name no database (or the one being dropped).
+        await using var conn = new NpgsqlConnection(new NpgsqlConnectionStringBuilder(PgServer) { Database = "postgres" }.ConnectionString);
         await conn.OpenAsync();
         await using var cmd = new NpgsqlCommand($"DROP DATABASE IF EXISTS {_database} WITH (FORCE)", conn);
         await cmd.ExecuteNonQueryAsync();

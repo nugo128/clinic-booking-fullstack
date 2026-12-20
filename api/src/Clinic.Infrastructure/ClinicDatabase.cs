@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
 namespace Clinic.Infrastructure;
@@ -30,6 +32,13 @@ public static class ClinicDatabase
             var cs = cfg.GetConnectionString("Clinic") ?? throw new InvalidOperationException("ConnectionStrings:Clinic is not set.");
             if (IsSqlite(cfg)) o.UseSqlite(cs);
             else o.UseNpgsql(cs);
+            // A raced booking is an expected outcome (the service turns it into a 400), so EF's own error events
+            // for failed commands are logged at Debug. Errors the services don't handle still reach the exception
+            // handler, which logs them as errors.
+            o.ConfigureWarnings(w => w.Log(
+                (CoreEventId.SaveChangesFailed, LogLevel.Debug),
+                (RelationalEventId.CommandError, LogLevel.Debug),
+                (RelationalEventId.ConnectionError, LogLevel.Debug)));
         });
         services.AddSingleton<WriteGate>();
         services.AddHostedService<DatabaseInitializer>();
