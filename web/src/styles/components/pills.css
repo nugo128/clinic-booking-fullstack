@@ -1,0 +1,12 @@
+/* Status chips: Linear-style glyph + label on a tinted chip with a hairline in the status hue. */
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:999px;font-size:12.5px;font-weight:600;letter-spacing:.005em;white-space:nowrap;border:1px solid transparent;line-height:1;max-width:100%}
+.pill svg{width:14px;height:14px;flex:none;stroke-width:2.1}
+.pill .caret{width:12px;height:12px;margin-left:-1px;opacity:.7}
+.pill.confirmed,.pill.pending{color:var(--primary);background:var(--primary-soft);border-color:color-mix(in srgb,var(--primary) 20%,transparent)}
+.pill.checked_in,.pill.sending{color:var(--support);background:var(--support-soft);border-color:color-mix(in srgb,var(--support) 24%,transparent)}
+.pill.done,.pill.sent,.pill.cancelled{color:var(--muted);background:var(--surface-2);border-color:var(--line)}
+.pill.no_show,.pill.failed{color:var(--accent);background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 22%,transparent)}
+.pill.cancelled .pill-label{text-decoration:line-through}
+button.pill{cursor:pointer;position:relative}
+button.pill:hover{border-color:color-mix(in srgb,currentColor 55%,transparent)}
+button.pill[aria-expanded="true"]{border-color:currentColor}

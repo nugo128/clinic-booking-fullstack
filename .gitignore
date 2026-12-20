@@ -1,0 +1,26 @@
+# Node / Angular
+node_modules/
+web/dist/
+web/.angular/
+web/test-results/
+web/playwright-report/
+web/blob-report/
+coverage/
+
+# .NET
+bin/
+obj/
+*.user
+TestResults/
+api/src/Clinic.Api/data/*
+!api/src/Clinic.Api/data/.gitkeep
+
+# Local work, secrets, OS files
+_work/
+.env
+*.local.json
+.DS_Store
+Thumbs.db
+.idea/
+.vs/
+shots/

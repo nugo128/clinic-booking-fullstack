@@ -1,0 +1,139 @@
+<div class="clients">
+  @if (clientId() !== null && !bp.desk()) {
+    <div class="back-row"><a class="btn btn-ghost" routerLink="/clients" id="back-to-clients"><app-icon name="arrowL" />Back to clients</a></div>
+    <ng-container *ngTemplateOutlet="detailTpl" />
+  } @else {
+    <div class="view-head"><h2 class="view-title" id="clients-title">Clients</h2></div>
+    <div class="clients-layout">
+      <section class="card client-list-card" aria-label="Client list">
+        <div class="search-wrap">
+          <label for="client-search" class="field-label search-label">Search clients</label>
+          <div class="search-box"><app-icon name="search" />
+            <input #search type="search" id="client-search" placeholder="Name or phone" autocomplete="off" maxlength="80" [value]="query()" (input)="onSearch(search.value)" aria-describedby="client-count" aria-controls="client-results">
+          </div>
+          <p class="list-count" id="client-count" aria-live="polite" aria-atomic="true">{{ listLoaded() ? countText() : 'Loading…' }}</p>
+        </div>
+        <div id="client-results">
+          @if (listLoaded() && !rows().length) {
+            <div class="empty">
+              <h3 id="no-match">No clients match "{{ query().trim() }}"</h3>
+              <p>Check the spelling, or search by phone number.</p>
+              <button type="button" class="btn btn-secondary" id="clear-search" (click)="clear(search)">Clear search</button>
+            </div>
+          } @else {
+            <ul class="client-rows">
+              @for (c of rows(); track c.id) {
+                <li><a class="client-row" [id]="'client-' + c.id" [routerLink]="['/clients', c.id]" [attr.aria-current]="clientId() === c.id ? 'page' : null">
+                  <span class="nm">{{ c.lastName }}, {{ c.firstName }}</span>
+                  <span class="vc">{{ visits(c.visits) }}</span>
+                  <span class="ph">{{ c.phone }}</span>
+                  <span class="lv">{{ lastText(c) }}</span>
+                </a></li>
+              }
+            </ul>
+            @if (rows().length < total()) {
+              <div class="more-wrap"><button type="button" class="btn btn-secondary" id="clients-more" (click)="more()">Show more ({{ total() - rows().length }} remaining)</button></div>
+            }
+          }
+        </div>
+      </section>
+      @if (bp.desk()) {
+        @if (clientId() === null) {
+          <div class="card empty select-pane">
+            <app-icon name="users" />
+            <h3>Select a client</h3>
+            <p>Pick someone from the list to see their details, upcoming visits and history.</p>
+            @if (canBook()) { <button type="button" class="btn btn-secondary" id="book-new-client" (click)="bookNewClient()"><app-icon name="plus" />Book for a new client</button> }
+          </div>
+        } @else {
+          <ng-container *ngTemplateOutlet="detailTpl" />
+        }
+      }
+    </div>
+  }
+</div>
+
+<ng-template #detailTpl>
+  @switch (detailState()) {
+    @case ('missing') {
+      <section class="card empty" aria-labelledby="client-missing">
+        <h2 class="view-title" id="client-missing">Client not found</h2>
+        <p>This client may have been removed when the demo data was reset.</p>
+        <a class="btn btn-secondary" routerLink="/clients" id="missing-back"><app-icon name="arrowL" />Back to clients</a>
+      </section>
+    }
+    @case ('error') {
+      <section class="card err-card" role="alert"><h2>Couldn't load this client</h2><p class="muted">{{ detailError() }}</p></section>
+    }
+    @case ('ready') {
+      @if (detail(); as d) {
+        <section class="card detail" aria-labelledby="client-name">
+          <div class="detail-head">
+            <div class="detail-id">
+              <h2 class="view-title" id="client-name">{{ d.client.firstName }} {{ d.client.lastName }}</h2>
+              <div class="contact">
+                <span><app-icon name="phone" /><span class="tnum">{{ d.client.phone }}</span></span>
+                <span><app-icon name="mail" /><span>{{ d.client.email || 'No email on file' }}</span></span>
+                @if (d.client.birthYear) { <span><app-icon name="cake" /><span>Born {{ d.client.birthYear }} · {{ age() }} yrs</span></span> }
+              </div>
+            </div>
+            @if (canBook()) { <button type="button" class="btn btn-primary" id="book-for-client" (click)="bookFor(d.client)"><app-icon name="plus" />Book appointment</button> }
+          </div>
+          @if (!canBook()) { <p class="doctor-note"><app-icon name="stethoscope" />Showing visits with you only.</p> }
+          <dl class="tiles">
+            <div class="tile"><dt>Visits</dt><dd>{{ d.client.visits }}<small>completed</small></dd></div>
+            <div class="tile"><dt>No-shows</dt><dd>{{ d.noShows }}</dd></div>
+            <div class="tile"><dt>Last visit</dt><dd>{{ d.lastVisit ? md(d.lastVisit.date) : '—' }}@if (d.lastVisit) {<small>{{ d.lastVisit.serviceName }}</small>}</dd></div>
+            <div class="tile"><dt>Next appointment</dt><dd>{{ d.nextAppointment ? dateShort(d.nextAppointment.date) : '—' }}@if (d.nextAppointment; as n) {<small>{{ time(n.start) }} · {{ doc(n) }}</small>}</dd></div>
+            <div class="tile"><dt>Lifetime spend</dt><dd>{{ money(d.spendCents) }}</dd></div>
+          </dl>
+          <div>
+            <h3 class="section-title">Upcoming</h3>
+            @if (!d.upcoming.length) { <p class="muted">No upcoming appointments.</p> }
+            @else {
+              <ul class="upcoming">
+                @for (a of d.upcoming; track a.id) {
+                  <li><button type="button" class="up-row" [id]="'up-' + a.id" [disabled]="!canBook()" [attr.aria-label]="'Edit ' + dateShort(a.date) + ', ' + range(a) + ', ' + svc(a) + ', ' + doc(a) + ', ' + label[a.status]" (click)="openAppt(a, $event)">
+                    <span class="when">{{ dateShort(a.date) }} · {{ time(a.start) }}</span>
+                    <span class="what">{{ svc(a) }} · {{ doc(a) }}</span>
+                    <app-status-pill [status]="a.status" />
+                  </button></li>
+                }
+              </ul>
+            }
+          </div>
+          <div>
+            <h3 class="section-title">Visit history</h3>
+            @if (!d.history.length) { <p class="muted">No past visits yet.</p> }
+            @else if (!bp.wide() || (bp.desk() && !bp.xl())) {
+              <ul class="hist-list" aria-label="Visit history, newest first">
+                @for (a of d.history; track a.id) {
+                  <li>
+                    <span class="w">{{ mdy(a.date) }} · {{ time(a.start) }}</span>
+                    <span class="p" [class.muted]="a.status !== 'done'">{{ a.status === 'done' ? money(a.priceCents) : '—' }}</span>
+                    <span class="d">{{ svc(a) }} · {{ doc(a) }}</span>
+                    <span class="hist-pill"><app-status-pill [status]="a.status" /></span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="table-wrap history-table">
+                <table class="data">
+                  <caption class="sr-only">Visit history for {{ d.client.firstName }} {{ d.client.lastName }}, newest first</caption>
+                  <thead><tr><th scope="col">Date</th><th scope="col">Time</th><th scope="col">Doctor</th><th scope="col">Service</th><th scope="col">Status</th><th scope="col" class="r">Price</th></tr></thead>
+                  <tbody>
+                    @for (a of d.history; track a.id) {
+                      <tr><td>{{ mdy(a.date) }}</td><td>{{ time(a.start) }}</td><td>{{ doc(a) }}</td><td class="wrap">{{ svc(a) }}</td>
+                        <td><app-status-pill [status]="a.status" /></td><td class="r" [class.muted]="a.status !== 'done'">{{ a.status === 'done' ? money(a.priceCents) : '—' }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        </section>
+      }
+    }
+    @default { <section class="card detail detail-loading" aria-busy="true"><p class="muted">Loading client…</p></section> }
+  }
+</ng-template>

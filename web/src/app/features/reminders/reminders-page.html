@@ -1,0 +1,45 @@
+<div class="reminders">
+  <div class="view-head">
+    <h2 class="view-title" id="reminders-title">SMS reminders</h2>
+    <p class="view-sub view-lede">A background job sends each SMS 24 hours before the visit and retries failures after 1, 5 and 15 minutes.@if (demo) { No real messages go out in this demo.}</p>
+  </div>
+  <div class="tabs" role="group" aria-label="Filter reminders">
+    @for (t of tabs; track t.key) {
+      <button type="button" class="tab" [id]="'rem-tab-' + t.key" [attr.aria-pressed]="filter() === t.key" (click)="setFilter(t.key)">{{ t.label }}<span class="n">{{ counts()[t.key] }}</span></button>
+    }
+  </div>
+  @if (loaded() && !rows().length) {
+    <div class="card empty"><h3>{{ empty[filter()][0] }}</h3><p>{{ empty[filter()][1] }}</p></div>
+  } @else {
+    <section class="card rem-card" [class]="'card rem-card f-' + filter()" aria-labelledby="reminders-title" [attr.aria-busy]="!loaded()">
+      <div class="rem-head" aria-hidden="true"><span>Client</span><span>Appointment and message</span><span>Timing</span><span>Status</span><span></span></div>
+      <ul class="rem-list" aria-label="Reminders">
+        @for (r of rows(); track r.id) {
+          <li [id]="'rem-' + r.id" [class]="'rem-row st-' + (sending().has(r.id) ? 'sending' : r.status)">
+            <div class="rem-who"><b>{{ r.clientName }}</b><span class="ph">{{ r.clientPhone }}</span></div>
+            <div class="rem-main">
+              <div class="rem-appt">{{ when(r) }}</div>
+              <p class="rem-msg" [title]="r.messageText">{{ r.messageText }}</p>
+            </div>
+            <span class="rem-time" [class.failed]="r.status === 'failed' && !sending().has(r.id)">
+              @if (r.status === 'failed' && !sending().has(r.id)) { <app-icon name="alert" /> }{{ timeText(r) }}
+            </span>
+            <div class="rem-st"><span [class]="(sending().has(r.id) ? 'sending' : r.status) === filter() ? 'pill-wrap same-as-tab' : 'pill-wrap'"><app-status-pill [reminder]="sending().has(r.id) ? 'sending' : r.status" /></span></div>
+            <div class="rem-side">
+              @if (r.canSend) {
+                <button type="button" class="btn btn-secondary btn-sm" [id]="'rem-' + r.id + '-send'" [attr.aria-disabled]="sending().has(r.id) || null"
+                        [attr.aria-label]="(sending().has(r.id) ? 'Sending reminder to ' : r.status === 'failed' ? 'Retry reminder to ' : 'Send reminder now to ') + r.clientName" (click)="send(r)">
+                  <app-icon [name]="r.status === 'failed' ? 'reset' : 'send'" /><span>{{ sending().has(r.id) ? 'Sending…' : r.status === 'failed' ? 'Retry' : 'Send now' }}</span>
+                </button>
+              }
+              @if (r.note) { <span class="rem-note">{{ r.note }}</span> }
+            </div>
+          </li>
+        }
+      </ul>
+      @if (rows().length < total()) {
+        <div class="more-wrap"><button type="button" class="btn btn-secondary" id="rem-more" (click)="more()">Show more ({{ total() - rows().length < 50 ? total() - rows().length : 50 }} of {{ total() - rows().length }} remaining)</button></div>
+      }
+    </section>
+  }
+</div>

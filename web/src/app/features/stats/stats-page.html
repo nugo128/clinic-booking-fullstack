@@ -1,0 +1,119 @@
+<div class="stats">
+  <div class="view-head">
+    <div class="stats-head">
+      <h2 class="view-title" id="stats-title">Weekly stats</h2>
+      <p class="week-range" id="week-range">{{ rangeText() }}</p>
+    </div>
+    <div class="seg" role="group" aria-label="Week">
+      <button type="button" id="week-this" [attr.aria-pressed]="week() === 'this'" (click)="week.set('this')">This week</button>
+      <button type="button" id="week-last" [attr.aria-pressed]="week() === 'last'" (click)="week.set('last')">Last week</button>
+    </div>
+  </div>
+  @if (error(); as e) {
+    <div class="card err-card" role="alert"><h2>Couldn't load stats</h2><p class="muted">{{ e }}</p></div>
+  }
+  @if (stats(); as s) {
+    <dl class="kpis">
+      <div class="card kpi"><dt><span class="kpi-chip tone-blue" aria-hidden="true"><app-icon name="calendar" /></span>Bookings</dt><dd>{{ s.bookings }}<small>excludes cancellations</small></dd></div>
+      <div class="card kpi"><dt><span class="kpi-chip tone-rose" aria-hidden="true"><app-icon name="xCircle" /></span>No-show rate</dt><dd>{{ noShow().value }}<small>{{ noShow().sub }}</small></dd></div>
+      <div class="card kpi"><dt><span class="kpi-chip tone-amber" aria-hidden="true"><app-icon name="slash" /></span>Cancellations</dt><dd>{{ s.cancellations }}<small>{{ cancelSub() }}</small></dd></div>
+      <div class="card kpi"><dt><span class="kpi-chip tone-green" aria-hidden="true"><app-icon name="chart" /></span>Revenue</dt>
+        <dd id="kpi-revenue">
+          <span class="rev-main"><span>Done </span>{{ money(s.revenueDoneCents) }}</span><span class="sr-only"> · </span>
+          <span class="rev-sub">Projected {{ money(s.revenueProjectedCents) }}</span>
+          <span class="track" aria-hidden="true"><i [style.width.%]="donePct()"></i></span>
+        </dd>
+      </div>
+    </dl>
+  }
+  <div class="charts" #charts>
+    <section class="card chart-card" aria-labelledby="bookings-title">
+      <h3 id="bookings-title">Bookings per day</h3>
+      <p class="chart-sub">Appointments not cancelled, Monday to Sunday</p>
+      <div class="chart" data-chart="bookings">
+        @if (daysChart(); as c) {
+          <svg [attr.viewBox]="'0 0 ' + c.w + ' ' + c.h" [attr.width]="c.w" [attr.height]="c.h" role="img" [attr.aria-label]="daysLabel()">
+            @for (gy of c.guides; track gy) { <line class="grid-line" x1="4" [attr.x2]="c.w - 4" [attr.y1]="gy" [attr.y2]="gy" /> }
+            <line class="axis" [attr.x1]="4" [attr.x2]="c.w - 4" [attr.y1]="c.baseY" [attr.y2]="c.baseY" />
+            @for (b of c.bars; track $index) {
+              <g class="bar-g"><title>{{ b.title }}</title>
+                <rect [attr.x]="b.hitX" [attr.y]="c.plotTop" [attr.width]="b.hitW" [attr.height]="c.plotH" fill="transparent" />
+                @if (b.path) { <path class="bar" [attr.d]="b.path" /> }
+                <text class="val" [attr.x]="b.cx" [attr.y]="b.y - 4" text-anchor="middle">{{ b.value }}</text>
+                <text [attr.x]="b.cx" [attr.y]="c.h - 8" text-anchor="middle">{{ b.label }}</text>
+              </g>
+            }
+          </svg>
+        }
+      </div>
+      @if (stats(); as s) {
+        <details class="data-fold"><summary>Show data</summary>
+          <div class="table-wrap"><table class="data"><caption class="sr-only">Bookings per day</caption>
+            <thead><tr><th scope="col">Day</th><th scope="col" class="r">Bookings</th></tr></thead>
+            <tbody>@for (d of s.days; track d.date) { <tr><td>{{ dateShort(d.date) }}</td><td class="r">{{ d.count }}</td></tr> }</tbody>
+          </table></div>
+        </details>
+      }
+    </section>
+
+    <section class="card chart-card" aria-labelledby="hours-title">
+      <h3 id="hours-title">Busiest hours</h3>
+      <p class="chart-sub">@if (busiest(); as b) { <b><i aria-hidden="true"></i>Busiest: {{ hour(b.hour) }} ({{ b.count }})</b> } @else { No bookings this week }</p>
+      <div class="chart" data-chart="hours">
+        @if (hoursChart(); as c) {
+          <svg [attr.viewBox]="'0 0 ' + c.w + ' ' + c.h" [attr.width]="c.w" [attr.height]="c.h" role="img" [attr.aria-label]="hoursLabel()">
+            @for (gy of c.guides; track gy) { <line class="grid-line" x1="4" [attr.x2]="c.w - 4" [attr.y1]="gy" [attr.y2]="gy" /> }
+            <line class="axis" [attr.x1]="4" [attr.x2]="c.w - 4" [attr.y1]="c.baseY" [attr.y2]="c.baseY" />
+            @for (b of c.bars; track $index) {
+              <g class="bar-g"><title>{{ b.title }}</title>
+                <rect [attr.x]="b.hitX" [attr.y]="c.plotTop" [attr.width]="b.hitW" [attr.height]="c.plotH" fill="transparent" />
+                @if (b.path) { <path class="bar" [class.hi]="b.hi" [attr.d]="b.path" /> }
+                <text class="val" [attr.x]="b.cx" [attr.y]="b.y - 4" text-anchor="middle">{{ b.value }}</text>
+                <text [attr.x]="b.cx" [attr.y]="c.h - 8" text-anchor="middle">{{ b.label }}</text>
+              </g>
+            }
+          </svg>
+        }
+      </div>
+      @if (stats(); as s) {
+        <details class="data-fold"><summary>Show data</summary>
+          <div class="table-wrap"><table class="data"><caption class="sr-only">Bookings by start hour</caption>
+            <thead><tr><th scope="col">Hour</th><th scope="col" class="r">Bookings</th></tr></thead>
+            <tbody>@for (x of s.hours; track x.hour) { <tr><td>{{ hour(x.hour) }}</td><td class="r">{{ x.count }}</td></tr> }</tbody>
+          </table></div>
+        </details>
+      }
+    </section>
+
+    <section class="card chart-card wide" aria-labelledby="revenue-title">
+      <h3 id="revenue-title">Revenue by service</h3>
+      <div class="legend"><span><i class="done-sw"></i>Done</span><span><i class="proj"></i>Projected (booked, not yet done)</span></div>
+      <div class="chart" data-chart="revenue">
+        @if (revChart(); as c) {
+          @if (c.rows.length) {
+            <svg [attr.viewBox]="'0 0 ' + c.w + ' ' + c.h" [attr.width]="c.w" [attr.height]="c.h" role="img" [attr.aria-label]="revLabel()">
+              @for (r of c.rows; track r.name) {
+                <g class="bar-g"><title>{{ r.title }}</title>
+                  <rect x="0" [attr.y]="r.y" [attr.width]="c.w" [attr.height]="c.rowH" fill="transparent" />
+                  @if (c.stacked) { <text x="0" [attr.y]="r.y + 16" fill="var(--ink)">{{ r.name }}</text> }
+                  @else { <text x="0" [attr.y]="r.by + c.barH / 2 + 4.5">{{ r.name }}</text> }
+                  <rect class="bar proj" [attr.x]="c.x0" [attr.y]="r.by" [attr.width]="r.pw" [attr.height]="c.barH" rx="4" />
+                  @if (r.dw > 0) { <rect class="bar" [attr.x]="c.x0" [attr.y]="r.by" [attr.width]="r.dw" [attr.height]="c.barH" rx="4" /> }
+                  <text class="val" [attr.x]="c.x0 + r.pw + 8" [attr.y]="r.by + c.barH / 2 + 4.5">{{ r.doneLabel }}<tspan class="dim"> / {{ r.projLabel }}</tspan></text>
+                </g>
+              }
+            </svg>
+          } @else { <p class="muted">No revenue this week.</p> }
+        }
+      </div>
+      @if (stats(); as s) {
+        <details class="data-fold"><summary>Show data</summary>
+          <div class="table-wrap"><table class="data"><caption class="sr-only">Revenue by service</caption>
+            <thead><tr><th scope="col">Service</th><th scope="col" class="r">Done</th><th scope="col" class="r">Projected</th></tr></thead>
+            <tbody>@for (x of s.services; track x.id) { <tr><td>{{ x.name }}</td><td class="r">{{ money(x.doneCents) }}</td><td class="r">{{ money(x.projectedCents) }}</td></tr> }</tbody>
+          </table></div>
+        </details>
+      }
+    </section>
+  </div>
+</div>

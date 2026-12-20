@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure domain: no package references, no EF Core, no ASP.NET Core. Time always comes in as arguments. -->
+  <PropertyGroup>
+    <RootNamespace>Clinic.Domain</RootNamespace>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,191 @@
+<div class="today">
+  <div class="daybar">
+    <div class="daybar-title">
+      <h2 class="view-title" id="today-title">{{ fmtDateLong(date()) }}</h2>
+      @if (isToday()) { <span class="tag">Today</span> }
+    </div>
+    <div class="daybar-tools">
+      <div class="daynav" role="group" aria-label="Change day">
+        <button type="button" class="icon-btn" id="day-prev" aria-label="Previous day" (click)="shift(-1)"><app-icon name="chevL" /></button>
+        <button type="button" class="btn" id="day-today" [disabled]="isToday()" (click)="goToday()">Today</button>
+        <button type="button" class="icon-btn" id="day-next" aria-label="Next day" (click)="shift(1)"><app-icon name="chevR" /></button>
+      </div>
+      <span class="date-pick" title="Go to date"><app-icon name="calendar" cls="date-ico" /><input type="date" id="date-jump" aria-label="Go to date" [value]="date()" (change)="setDate($any($event.target).value)"></span>
+      @if (canBook()) {
+        <button type="button" class="btn btn-primary" id="new-booking" title="New booking (N)" (click)="newBooking()"><app-icon name="plus" />New booking</button>
+      }
+    </div>
+  </div>
+
+  <div class="filterbar">
+    @if (!isDoctor()) {
+      <div class="chips" role="group" aria-label="Filter by doctor">
+        <button type="button" class="chip" id="filter-all" [attr.aria-pressed]="doctorFilter() === 'all'" (click)="doctorFilter.set('all')">All doctors</button>
+        @for (d of meta.doctors(); track d.id) {
+          <button type="button" class="chip" [id]="'filter-' + d.id" [attr.aria-pressed]="doctorFilter() === d.id" (click)="doctorFilter.set(d.id)">
+            <app-monogram [name]="d.name" [doctorId]="d.id" />{{ d.shortName }}
+            <span class="chip-count" [attr.aria-label]="(perDoctor().get(d.id) ?? 0) + ' appointments'">{{ perDoctor().get(d.id) ?? 0 }}</span>
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="doctor-note"><app-icon name="stethoscope" />Your schedule only · status changes for what happens in the room</p>
+    }
+    <div class="summary" role="group" aria-label="Day summary">
+      @for (s of summary(); track s.key) {
+        <div class="summary-item" [class]="'summary-item ' + s.key"><app-icon [name]="s.icon" /><b>{{ s.n }}</b><span>{{ s.label }}</span></div>
+      }
+    </div>
+  </div>
+
+  @if (loadError(); as err) {
+    <div class="card err-card" role="alert">
+      <h2>Couldn't load this day</h2>
+      <p class="muted">{{ err }}</p>
+      <button type="button" class="btn btn-secondary" (click)="retry()">Try again</button>
+    </div>
+  } @else if (bp.wide()) {
+    <section class="card schedule" [attr.aria-label]="'Schedule for ' + fmtDateLong(date())" [attr.aria-busy]="!loaded()">
+      <div class="grid-scroll" id="grid-scroll" #gridScroll [style.--cols]="doctors().length">
+        <div class="grid-head">
+          <div aria-hidden="true"></div>
+          @for (c of columns(); track c.doctor.id) {
+            <div class="doc-head">
+              <app-monogram [name]="c.doctor.name" [doctorId]="c.doctor.id" />
+              <div class="doc-txt">
+                <div class="doc-name"><span class="full">{{ c.doctor.name }}</span><span class="short">{{ c.doctor.shortName }}</span></div>
+                <div class="doc-meta">{{ c.doctor.specialty }} · {{ c.count }}</div>
+              </div>
+            </div>
+          }
+        </div>
+        <div class="grid-body" [style.height.px]="slots() * 28 + 22">
+          <div class="time-col" aria-hidden="true">
+            @for (t of timeLabels(); track t.top) { <span class="time-label" [class.half]="t.half" [style.top.px]="t.top">{{ t.text }}</span> }
+          </div>
+          @for (c of columns(); track c.doctor.id) {
+            <div class="doc-col" role="group" [attr.aria-label]="c.doctor.name + ', ' + c.doctor.specialty">
+              @for (s of slotRows(); track s.m) {
+                <div [class]="s.cls" [attr.data-label]="canBook() && !s.past ? s.label : null" (click)="slotClick(c.doctor.id, s.m, s.past)"></div>
+              }
+              @for (b of c.blocks; track b.a.id) {
+                <div class="appt" [class]="'appt st-' + b.a.status + ' ' + b.size + (b.a.mainAction ? ' has-action' : '') + (b.upNext ? ' up-next' : '')"
+                     [style.top.px]="b.top" [style.height.px]="b.height" [style.left]="b.left" [style.width]="b.width">
+                  <button type="button" class="appt-body" [id]="'appt-' + b.a.id" [attr.aria-label]="accessibleName(b.a)" [title]="b.a.clientName + ' · ' + range(b.a) + ' · ' + service(b.a)" (click)="open(b.a, $event)">
+                    <span class="appt-time">
+                      @if (b.size === 'd15' || (b.size === 'd30' && b.a.status === 'checked_in')) {
+                        <span class="appt-t">{{ short(b.a.start) }}</span>
+                      } @else {
+                        <span class="appt-t t-full">{{ range(b.a) }}</span><span class="appt-t t-short">{{ time(b.a.start) }}</span>
+                      }
+                      @if (b.upNext) { <span class="next-tag" aria-hidden="true">Next</span> }
+                      @if (b.size === 'd30' && b.a.status === 'checked_in') { <span class="name-inline">{{ b.a.clientName }}</span> }
+                    </span>
+                    <span class="appt-name">{{ b.a.clientName }}</span>
+                    <span class="appt-svc">{{ service(b.a) }}</span>
+                    @if (b.a.status === 'checked_in' && b.a.arrivedAt) { <span class="appt-arrived">Arrived {{ time(b.a.arrivedAt) }}</span> }
+                    @if (b.a.status === 'no_show') { <span class="appt-noshow">No-show</span> }
+                  </button>
+                  <div class="appt-ctl">
+                    <ng-container *ngTemplateOutlet="controls; context: { $implicit: b.a }" />
+                  </div>
+                </div>
+              }
+            </div>
+          }
+          @if (nowLine(); as n) {
+            <div class="now-line" id="now-line" aria-hidden="true" [style.top.px]="n.y - 1"></div>
+            <div class="now-label" id="now-label" [style.top.px]="n.y"><span aria-hidden="true">{{ n.short }}</span><span class="sr-only">Current time {{ n.full }}</span></div>
+          }
+        </div>
+      </div>
+      @if (loaded() && !live().length) {
+        <p class="grid-empty muted">No appointments on this day yet.@if (canBook()) { Click an open slot or use New booking.}</p>
+      }
+    </section>
+  } @else {
+    @if (loaded() && !live().length) {
+      <div class="card empty">
+        <h3>{{ emptyTitle() }}</h3>
+        <p>{{ canBook() ? 'Book the first visit for this day.' : 'Nothing is booked with you that day.' }}</p>
+        @if (canBook()) { <button type="button" class="btn btn-primary" id="empty-new" (click)="newBooking()"><app-icon name="plus" />New booking</button> }
+      </div>
+    } @else {
+      <div class="agenda-wrap">
+        @if (agenda().earlier.length) {
+          <details class="card fold earlier" id="earlier-details">
+            <summary id="earlier-summary"><b class="earlier-part">Earlier today</b><span class="earlier-part">&nbsp;· {{ agenda().earlierLabel }}</span></summary>
+            <ul class="agenda" aria-label="Finished appointments">
+              @for (a of agenda().earlier; track a.id) { <ng-container *ngTemplateOutlet="card; context: { $implicit: a }" /> }
+            </ul>
+          </details>
+        }
+        <ul class="agenda" [attr.aria-label]="'Appointments for ' + fmtDateLong(date())">
+          @for (a of agenda().rest; track a.id; let i = $index) {
+            @if (isToday() && i === agenda().dividerAt) { <li class="now-divider" id="now-divider"><span>Now · {{ nowLine()?.full ?? '' }}</span></li> }
+            <ng-container *ngTemplateOutlet="card; context: { $implicit: a }" />
+          }
+          @if (isToday() && agenda().dividerAt === agenda().rest.length) { <li class="now-divider" id="now-divider"><span>Now</span></li> }
+        </ul>
+      </div>
+    }
+  }
+
+  @if (cancelled().length) {
+    <details class="card fold" id="cancelled-details">
+      <summary id="cancelled-summary">Cancelled <span class="count">({{ cancelled().length }})</span></summary>
+      <ul class="cx-list">
+        @for (a of cancelled(); track a.id) {
+          <li>
+            <div class="cx-info">
+              <b class="tnum">{{ range(a) }} · {{ a.clientName }}</b>
+              <div class="muted">{{ service(a) }} · {{ doctorShort(a) }}</div>
+            </div>
+            @if (canBook()) {
+              <div class="cx-actions">
+                @if (a.allowedTransitions.includes('confirmed')) {
+                  <button type="button" class="btn btn-secondary btn-sm" [id]="'restore-' + a.id" [attr.aria-label]="'Restore ' + a.clientName + ' at ' + time(a.start)" (click)="restore(a)">Restore</button>
+                }
+                <button type="button" class="btn btn-ghost btn-sm" [id]="'open-' + a.id" [attr.aria-label]="'Open ' + a.clientName + ' at ' + time(a.start)" (click)="open(a, $event)">Open</button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </details>
+  }
+</div>
+
+<ng-template #controls let-a>
+  @if (a.allowedTransitions.length) {
+    <button type="button" class="pill" [class]="'pill ' + a.status" [id]="'appt-' + a.id + '-status'" aria-haspopup="menu"
+            [attr.aria-expanded]="menu()?.appt?.id === a.id" [attr.aria-label]="'Status: ' + statusText(a) + '. Change status for ' + a.clientName"
+            (click)="toggleMenu(a, $event)">
+      <app-icon [name]="iconOf(a)" /><span class="pill-label">{{ statusText(a) }}</span><app-icon name="chevD" cls="caret" />
+    </button>
+  } @else {
+    <span class="pill" [class]="'pill ' + a.status" [attr.aria-label]="'Status: ' + statusText(a)"><app-icon [name]="iconOf(a)" /><span class="pill-label">{{ statusText(a) }}</span></span>
+  }
+  @if (a.mainAction; as act) {
+    <button type="button" class="appt-action" [id]="'appt-' + a.id + '-action'" [attr.aria-label]="act.label + ' ' + a.clientName" [title]="act.label" (click)="main(a)">
+      <app-icon [name]="act.to === 'checked_in' ? 'arrive' : 'check'" /><span class="lbl">{{ act.label }}</span>
+    </button>
+  }
+</ng-template>
+
+<ng-template #card let-a>
+  <li class="card agenda-card" [class]="'card agenda-card st-' + a.status + (agenda().upNext.has(a.id) ? ' up-next' : '')">
+    <div class="agenda-when"><b>{{ parts(a.start).hm }} {{ parts(a.start).ap }}</b><span>{{ a.durationMin }} min</span>@if (agenda().upNext.has(a.id)) {<span class="next-tag" aria-hidden="true">Next</span>}</div>
+    <button type="button" class="appt-body" [id]="'appt-' + a.id" [attr.aria-label]="accessibleName(a)" (click)="open(a, $event)">
+      <span class="appt-name">{{ a.clientName }}</span>
+      <span class="appt-svc">{{ service(a) }} · {{ doctorShort(a) }}</span>
+      @if (a.status === 'checked_in' && a.arrivedAt) { <span class="appt-arrived">Arrived {{ time(a.arrivedAt) }}</span> }
+      @if (a.status === 'no_show') { <span class="appt-noshow">No-show</span> }
+    </button>
+    <div class="agenda-ctl"><ng-container *ngTemplateOutlet="controls; context: { $implicit: a }" /></div>
+  </li>
+</ng-template>
+
+@if (menu(); as m) {
+  <app-status-menu [appt]="m.appt" [pos]="{ top: m.top, left: m.left }" (pick)="pick($event)" (closed)="closeMenu()" />
+}

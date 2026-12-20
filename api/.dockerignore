@@ -1,0 +1,4 @@
+**/bin
+**/obj
+src/Clinic.Api/data/*.json
+tests

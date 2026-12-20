@@ -1,0 +1,40 @@
+{
+  "name": "clinic-booking-web",
+  "version": "0.0.0",
+  "scripts": {
+    "ng": "ng",
+    "start": "ng serve",
+    "start:demo": "ng serve -c demo",
+    "build": "ng build",
+    "build:demo": "ng build -c demo && node scripts/pages-fallback.mjs",
+    "serve:demo": "node scripts/serve-demo.mjs 4317",
+    "test": "ng test --watch=false",
+    "e2e": "playwright test",
+    "format": "prettier --write \"src/**/*.{ts,html,css}\""
+  },
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "dependencies": {
+    "@angular/common": "^22.3.4",
+    "@angular/compiler": "^22.3.4",
+    "@angular/core": "^22.3.4",
+    "@angular/forms": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/router": "^22.3.4",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler-cli": "^22.3.4",
+    "@playwright/test": "^1.66.1",
+    "jsdom": "^31.3.0",
+    "prettier": "^3.8.1",
+    "typescript": "~6.0.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}

@@ -1,0 +1,63 @@
+<div class="audit">
+  <div class="view-head">
+    <div class="stats-head">
+      <h2 class="view-title" id="audit-title">Audit log</h2>
+      <p class="view-sub view-lede">Every sign-in, booking, status change and reminder, newest first. Entries can't be edited or deleted.</p>
+    </div>
+    <button type="button" class="btn btn-danger" id="reset-demo" (click)="askReset()"><app-icon name="reset" />Reset demo data</button>
+  </div>
+
+  <div class="audit-filters">
+    <div class="field">
+      <label for="audit-action">Show</label>
+      <select id="audit-action" [value]="action()" (change)="setAction($any($event.target).value)">
+        @for (a of actions; track a.value) { <option [value]="a.value">{{ a.label }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label for="audit-actor">Who</label>
+      <input id="audit-actor" type="search" placeholder="Email, e.g. frontdesk" autocomplete="off" [value]="actor()" (input)="setActor($any($event.target).value)">
+    </div>
+    <p class="list-count audit-count" aria-live="polite">{{ loaded() ? total() + (total() === 1 ? ' entry' : ' entries') : 'Loading…' }}</p>
+  </div>
+
+  @if (error(); as e) {
+    <div class="card err-card" role="alert"><h2>Couldn't load the audit log</h2><p class="muted">{{ e }}</p></div>
+  } @else if (loaded() && !rows().length) {
+    <div class="card empty"><h3>No matching entries</h3><p>Try another filter.</p></div>
+  } @else {
+    <section class="card audit-card" aria-labelledby="audit-title">
+      <div class="audit-head" aria-hidden="true"><span>When</span><span>What happened</span></div>
+      <ol class="audit-list">
+        @for (e of rows(); track e.id) {
+          <li class="audit-row" [class]="'audit-row ' + kind(e)">
+            <time class="audit-at tnum" [attr.datetime]="e.at">{{ at(e) }}</time>
+            <div class="audit-main">
+              <p class="audit-summary">{{ e.summary }}</p>
+              <p class="audit-meta"><span class="audit-actor">{{ e.actorEmail }}</span> · {{ role(e) }} · <code>{{ e.action }}</code>@if (e.entityId) { · {{ e.entityType }} #{{ e.entityId }}}</p>
+              @if (changes(e).length) {
+                <ul class="audit-diff">
+                  @for (c of changes(e); track c.key) { <li><span class="k">{{ c.key }}</span> <del>{{ c.from }}</del> <span aria-hidden="true">→</span><span class="sr-only">changed to</span> <ins>{{ c.to }}</ins></li> }
+                </ul>
+              }
+            </div>
+          </li>
+        }
+      </ol>
+      @if (rows().length < total()) {
+        <div class="more-wrap"><button type="button" class="btn btn-secondary" id="audit-more" (click)="more()">Show more ({{ total() - rows().length }} remaining)</button></div>
+      }
+    </section>
+  }
+</div>
+
+<dialog #confirm class="dlg" aria-labelledby="cf-title" aria-describedby="cf-text">
+  <form class="dlg-inner" method="dialog" (submit)="$event.preventDefault(); reset()">
+    <div class="dlg-head"><h2 id="cf-title">Reset demo data</h2><button type="button" class="icon-btn" aria-label="Close" (click)="closeReset()"><app-icon name="x" /></button></div>
+    <div class="dlg-body"><p id="cf-text">Reset all changes? Sample data will be regenerated for today and the audit log starts over.</p></div>
+    <div class="dlg-foot"><span class="spacer"></span>
+      <button type="button" class="btn btn-secondary" id="cf-keep" (click)="closeReset()">Keep my changes</button>
+      <button type="submit" class="btn btn-danger" id="cf-reset" [attr.aria-disabled]="resetting() || null">{{ resetting() ? 'Resetting…' : 'Reset' }}</button>
+    </div>
+  </form>
+</dialog>

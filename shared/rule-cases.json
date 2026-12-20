@@ -1,0 +1,1572 @@
+{
+ "$comment": "Single source of truth for the booking rules, run by both test suites: web/src/app/domain/rule-cases.spec.ts (Vitest) and api/tests/Clinic.Domain.Tests. start = minutes from midnight; drafts use HH:mm. Context: Monday 2026-12-21 at 10:30 (nowMin 630).",
+ "version": 1,
+ "context": {
+  "today": "2026-12-21",
+  "nowMin": 630,
+  "clients": [
+   {
+    "id": 1,
+    "firstName": "Jane",
+    "lastName": "Ortiz",
+    "phone": "(415) 555-0123"
+   },
+   {
+    "id": 2,
+    "firstName": "Zoë",
+    "lastName": "Chen",
+    "phone": "(628) 555-0142"
+   },
+   {
+    "id": 3,
+    "firstName": "Luis",
+    "lastName": "Muñoz",
+    "phone": "(510) 555-0177"
+   },
+   {
+    "id": 4,
+    "firstName": "Ana",
+    "lastName": "Short",
+    "phone": "(415) 555-01"
+   }
+  ],
+  "appointments": [
+   {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d3",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   {
+    "id": 2,
+    "clientId": 2,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 600,
+    "duration": 30,
+    "status": "confirmed"
+   },
+   {
+    "id": 3,
+    "clientId": 3,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 660,
+    "duration": 30,
+    "status": "cancelled"
+   },
+   {
+    "id": 4,
+    "clientId": 3,
+    "doctorId": "d2",
+    "date": "2026-12-21",
+    "start": 540,
+    "duration": 30,
+    "status": "done"
+   },
+   {
+    "id": 5,
+    "clientId": 2,
+    "doctorId": "d2",
+    "date": "2026-12-21",
+    "start": 720,
+    "duration": 15,
+    "status": "confirmed"
+   },
+   {
+    "id": 6,
+    "clientId": 1,
+    "doctorId": "d4",
+    "date": "2026-12-21",
+    "start": 600,
+    "duration": 30,
+    "status": "checked_in"
+   },
+   {
+    "id": 7,
+    "clientId": 2,
+    "doctorId": "d4",
+    "date": "2026-12-21",
+    "start": 480,
+    "duration": 30,
+    "status": "no_show"
+   },
+   {
+    "id": 8,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-23",
+    "start": 600,
+    "duration": 30,
+    "status": "confirmed"
+   },
+   {
+    "id": 9,
+    "clientId": 3,
+    "doctorId": "d2",
+    "date": "2026-12-22",
+    "start": 600,
+    "duration": 30,
+    "status": "cancelled"
+   },
+   {
+    "id": 10,
+    "clientId": 1,
+    "doctorId": "d2",
+    "date": "2026-12-22",
+    "start": 600,
+    "duration": 30,
+    "status": "confirmed"
+   },
+   {
+    "id": 11,
+    "clientId": 3,
+    "doctorId": "d1",
+    "date": "2026-12-20",
+    "start": 600,
+    "duration": 30,
+    "status": "cancelled"
+   },
+   {
+    "id": 12,
+    "clientId": 2,
+    "doctorId": "d3",
+    "date": "2026-12-21",
+    "start": 540,
+    "duration": 30,
+    "status": "confirmed"
+   }
+  ]
+ },
+ "validate": [
+  {
+   "name": "valid booking for an existing client",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": []
+  },
+  {
+   "name": "empty draft lists every required field",
+   "draft": {},
+   "errors": [
+    {
+     "field": "clientId",
+     "code": "required",
+     "message": "Choose a client."
+    },
+    {
+     "field": "serviceId",
+     "code": "required",
+     "message": "Choose a service."
+    },
+    {
+     "field": "doctorId",
+     "code": "required",
+     "message": "Choose a doctor."
+    },
+    {
+     "field": "date",
+     "code": "required",
+     "message": "Choose a date."
+    },
+    {
+     "field": "start",
+     "code": "required",
+     "message": "Choose a time."
+    }
+   ]
+  },
+  {
+   "name": "new client with blank fields",
+   "draft": {
+    "newClient": {
+     "firstName": "",
+     "lastName": " ",
+     "phone": ""
+    },
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "firstName",
+     "code": "required",
+     "message": "Enter first name."
+    },
+    {
+     "field": "lastName",
+     "code": "required",
+     "message": "Enter last name."
+    },
+    {
+     "field": "phone",
+     "code": "required",
+     "message": "Enter a phone number."
+    }
+   ]
+  },
+  {
+   "name": "new client with a 9-digit phone",
+   "draft": {
+    "newClient": {
+     "firstName": "Ana",
+     "lastName": "Lee",
+     "phone": "(415) 555-012"
+    },
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "phone",
+     "code": "invalid",
+     "message": "Enter a valid 10-digit phone number."
+    }
+   ]
+  },
+  {
+   "name": "new client with a phone that already exists",
+   "draft": {
+    "newClient": {
+     "firstName": "Ann",
+     "lastName": "Other",
+     "phone": "415.555.0123"
+    },
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "phone",
+     "code": "duplicate",
+     "message": "A client with this phone already exists: Jane Ortiz."
+    }
+   ]
+  },
+  {
+   "name": "new client phone with country code is accepted",
+   "draft": {
+    "newClient": {
+     "firstName": "Mark",
+     "lastName": "Twain",
+     "phone": "+1 (415) 555-0199"
+    },
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": []
+  },
+  {
+   "name": "first name over 60 characters",
+   "draft": {
+    "newClient": {
+     "firstName": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+     "lastName": "Lee",
+     "phone": "(415) 555-0198"
+    },
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "firstName",
+     "code": "too_long",
+     "message": "Keep the first name under 60 characters."
+    }
+   ]
+  },
+  {
+   "name": "last name over 60 characters",
+   "draft": {
+    "newClient": {
+     "firstName": "Ana",
+     "lastName": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+     "phone": "(415) 555-0198"
+    },
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "lastName",
+     "code": "too_long",
+     "message": "Keep the last name under 60 characters."
+    }
+   ]
+  },
+  {
+   "name": "doctor does not offer the service",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s7",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "serviceId",
+     "code": "not_offered",
+     "message": "Dr. Maya Okafor doesn't offer Mole removal."
+    }
+   ]
+  },
+  {
+   "name": "same start as an existing booking",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s6",
+    "doctorId": "d3",
+    "date": "2026-12-22",
+    "start": "09:30"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "overlap",
+     "message": "Dr. Hannah Lindqvist is already booked 9:30–10:15 AM with Jane Ortiz."
+    }
+   ]
+  },
+  {
+   "name": "partial overlap (10:00 inside 9:30–10:15)",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s6",
+    "doctorId": "d3",
+    "date": "2026-12-22",
+    "start": "10:00"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "overlap",
+     "message": "Dr. Hannah Lindqvist is already booked 9:30–10:15 AM with Jane Ortiz."
+    }
+   ]
+  },
+  {
+   "name": "back-to-back after an existing booking",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s6",
+    "doctorId": "d3",
+    "date": "2026-12-22",
+    "start": "10:15"
+   },
+   "errors": []
+  },
+  {
+   "name": "back-to-back before an existing booking",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s6",
+    "doctorId": "d3",
+    "date": "2026-12-22",
+    "start": "09:00"
+   },
+   "errors": []
+  },
+  {
+   "name": "same time with a different doctor",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d4",
+    "date": "2026-12-22",
+    "start": "09:30"
+   },
+   "errors": []
+  },
+  {
+   "name": "slot freed by a cancelled booking",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "11:00"
+   },
+   "errors": []
+  },
+  {
+   "name": "before opening on a weekday",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "07:45"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "outside_hours",
+     "message": "Outside working hours (8:00 AM–6:00 PM on Tuesday)."
+    }
+   ]
+  },
+  {
+   "name": "60 minutes at 17:30 ends after closing",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s3",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "17:30"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "after_close",
+     "message": "Ends after closing time (6:00 PM)."
+    }
+   ]
+  },
+  {
+   "name": "60 minutes at 17:00 ends exactly at closing",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s3",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "17:00"
+   },
+   "errors": []
+  },
+  {
+   "name": "Saturday 14:00 is after closing",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s2",
+    "doctorId": "d1",
+    "date": "2026-12-26",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "after_close",
+     "message": "Ends after closing time (2:00 PM)."
+    }
+   ]
+  },
+  {
+   "name": "Saturday 13:45 for 15 minutes fits",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s2",
+    "doctorId": "d1",
+    "date": "2026-12-26",
+    "start": "13:45"
+   },
+   "errors": []
+  },
+  {
+   "name": "Sunday before opening",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-27",
+    "start": "08:30"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "outside_hours",
+     "message": "Outside working hours (9:00 AM–2:00 PM on Sunday)."
+    }
+   ]
+  },
+  {
+   "name": "today at a time that has passed",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-21",
+    "start": "10:15"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "past",
+     "message": "This time has already passed."
+    }
+   ]
+  },
+  {
+   "name": "today exactly at now is allowed",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-21",
+    "start": "10:30"
+   },
+   "errors": []
+  },
+  {
+   "name": "a past date",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-20",
+    "start": "10:00"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "past",
+     "message": "This time has already passed."
+    }
+   ]
+  },
+  {
+   "name": "editing only the notes of a past visit saves",
+   "draft": {
+    "id": 4,
+    "serviceId": "s1",
+    "doctorId": "d2",
+    "date": "2026-12-21",
+    "start": "09:00",
+    "notes": "Follow up in two weeks"
+   },
+   "errors": []
+  },
+  {
+   "name": "a done visit cannot be moved",
+   "draft": {
+    "id": 4,
+    "serviceId": "s1",
+    "doctorId": "d2",
+    "date": "2026-12-21",
+    "start": "11:00"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "not_movable",
+     "message": "Only confirmed appointments can be moved."
+    }
+   ]
+  },
+  {
+   "name": "a done visit cannot change date",
+   "draft": {
+    "id": 4,
+    "serviceId": "s1",
+    "doctorId": "d2",
+    "date": "2026-12-28",
+    "start": "09:00"
+   },
+   "errors": [
+    {
+     "field": "date",
+     "code": "not_movable",
+     "message": "Only confirmed appointments can be moved."
+    }
+   ]
+  },
+  {
+   "name": "a checked-in visit cannot change doctor",
+   "draft": {
+    "id": 6,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-21",
+    "start": "10:00"
+   },
+   "errors": [
+    {
+     "field": "doctorId",
+     "code": "not_movable",
+     "message": "Only confirmed appointments can be moved."
+    }
+   ]
+  },
+  {
+   "name": "moving a confirmed booking into an overlap",
+   "draft": {
+    "id": 8,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "10:15"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "overlap",
+     "message": "Dr. Maya Okafor is already booked 10:00–10:30 AM with Zoë Chen."
+    }
+   ]
+  },
+  {
+   "name": "an edit does not conflict with itself",
+   "draft": {
+    "id": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "10:00",
+    "notes": "Updated"
+   },
+   "errors": []
+  },
+  {
+   "name": "a cancelled booking cannot move into the past",
+   "draft": {
+    "id": 3,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-21",
+    "start": "09:00"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "past",
+     "message": "This time has already passed."
+    }
+   ]
+  },
+  {
+   "name": "notes over 300 characters",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00",
+    "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "errors": [
+    {
+     "field": "notes",
+     "code": "too_long",
+     "message": "Keep notes under 300 characters."
+    }
+   ]
+  },
+  {
+   "name": "notes of exactly 300 characters",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00",
+    "notes": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   "errors": []
+  },
+  {
+   "name": "time off the 15-minute grid",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "10:10"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "required",
+     "message": "Choose a time."
+    }
+   ]
+  },
+  {
+   "name": "malformed time",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "9:30"
+   },
+   "errors": [
+    {
+     "field": "start",
+     "code": "required",
+     "message": "Choose a time."
+    }
+   ]
+  },
+  {
+   "name": "impossible date",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-02-30",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "date",
+     "code": "required",
+     "message": "Choose a date."
+    }
+   ]
+  },
+  {
+   "name": "unknown client id",
+   "draft": {
+    "clientId": 999,
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "clientId",
+     "code": "required",
+     "message": "Choose a client."
+    }
+   ]
+  },
+  {
+   "name": "unknown service and doctor ids",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s99",
+    "doctorId": "d9",
+    "date": "2026-12-22",
+    "start": "14:00"
+   },
+   "errors": [
+    {
+     "field": "serviceId",
+     "code": "required",
+     "message": "Choose a service."
+    },
+    {
+     "field": "doctorId",
+     "code": "required",
+     "message": "Choose a doctor."
+    }
+   ]
+  },
+  {
+   "name": "several problems at once keep field order",
+   "draft": {
+    "clientId": 2,
+    "serviceId": "s7",
+    "doctorId": "d1",
+    "date": "2026-12-21",
+    "start": "07:45"
+   },
+   "errors": [
+    {
+     "field": "serviceId",
+     "code": "not_offered",
+     "message": "Dr. Maya Okafor doesn't offer Mole removal."
+    },
+    {
+     "field": "start",
+     "code": "outside_hours",
+     "message": "Outside working hours (8:00 AM–6:00 PM on Monday)."
+    }
+   ]
+  }
+ ],
+ "transitions": [
+  {
+   "name": "future confirmed cannot check in",
+   "appointmentId": 8,
+   "to": "checked_in",
+   "ok": false,
+   "code": "not_today",
+   "message": "Only today's appointments can be checked in."
+  },
+  {
+   "name": "future confirmed cannot be done",
+   "appointmentId": 8,
+   "to": "done",
+   "ok": false,
+   "code": "not_started",
+   "message": "This appointment hasn't started yet."
+  },
+  {
+   "name": "future confirmed cannot be no-show",
+   "appointmentId": 8,
+   "to": "no_show",
+   "ok": false,
+   "code": "not_started",
+   "message": "This appointment hasn't started yet."
+  },
+  {
+   "name": "confirmed can always be cancelled",
+   "appointmentId": 8,
+   "to": "cancelled",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "today's confirmed can check in",
+   "appointmentId": 5,
+   "to": "checked_in",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "later today cannot be done yet",
+   "appointmentId": 5,
+   "to": "done",
+   "ok": false,
+   "code": "not_started",
+   "message": "This appointment hasn't started yet."
+  },
+  {
+   "name": "started confirmed can be done",
+   "appointmentId": 12,
+   "to": "done",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "started confirmed can be no-show",
+   "appointmentId": 12,
+   "to": "no_show",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "checked in back to confirmed",
+   "appointmentId": 6,
+   "to": "confirmed",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "checked in to done",
+   "appointmentId": 6,
+   "to": "done",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "checked in to no-show is not in the table",
+   "appointmentId": 6,
+   "to": "no_show",
+   "ok": false,
+   "code": "not_allowed",
+   "message": "That status change isn't allowed right now."
+  },
+  {
+   "name": "done can be reopened",
+   "appointmentId": 4,
+   "to": "checked_in",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "done cannot be cancelled",
+   "appointmentId": 4,
+   "to": "cancelled",
+   "ok": false,
+   "code": "not_allowed",
+   "message": "That status change isn't allowed right now."
+  },
+  {
+   "name": "no-show today can check in",
+   "appointmentId": 7,
+   "to": "checked_in",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "no-show back to confirmed",
+   "appointmentId": 7,
+   "to": "confirmed",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "restore into a taken slot",
+   "appointmentId": 9,
+   "to": "confirmed",
+   "ok": false,
+   "code": "overlap",
+   "message": "Can't change status: Dr. Reyes is already booked then."
+  },
+  {
+   "name": "restore after the time passed",
+   "appointmentId": 11,
+   "to": "confirmed",
+   "ok": false,
+   "code": "started",
+   "message": "Can't restore: this time has already passed."
+  },
+  {
+   "name": "restore into a free slot",
+   "appointmentId": 3,
+   "to": "confirmed",
+   "ok": true,
+   "code": null,
+   "message": null
+  },
+  {
+   "name": "same status is not a transition",
+   "appointmentId": 1,
+   "to": "confirmed",
+   "ok": false,
+   "code": "not_allowed",
+   "message": "That status change isn't allowed right now."
+  }
+ ],
+ "allowedTransitions": [
+  {
+   "appointmentId": 8,
+   "role": "FrontDesk",
+   "expected": [
+    "cancelled"
+   ]
+  },
+  {
+   "appointmentId": 5,
+   "role": "FrontDesk",
+   "expected": [
+    "checked_in",
+    "cancelled"
+   ]
+  },
+  {
+   "appointmentId": 12,
+   "role": "FrontDesk",
+   "expected": [
+    "checked_in",
+    "done",
+    "no_show",
+    "cancelled"
+   ]
+  },
+  {
+   "appointmentId": 12,
+   "role": "Doctor",
+   "expected": [
+    "checked_in",
+    "done",
+    "no_show"
+   ]
+  },
+  {
+   "appointmentId": 6,
+   "role": "Doctor",
+   "expected": [
+    "done"
+   ]
+  },
+  {
+   "appointmentId": 6,
+   "role": "Admin",
+   "expected": [
+    "done",
+    "confirmed"
+   ]
+  },
+  {
+   "appointmentId": 9,
+   "role": "FrontDesk",
+   "expected": [
+    "confirmed"
+   ]
+  },
+  {
+   "appointmentId": 11,
+   "role": "FrontDesk",
+   "expected": []
+  }
+ ],
+ "mainAction": [
+  {
+   "appointmentId": 5,
+   "expected": {
+    "to": "checked_in",
+    "label": "Check in"
+   }
+  },
+  {
+   "appointmentId": 6,
+   "expected": {
+    "to": "done",
+    "label": "Done"
+   }
+  },
+  {
+   "appointmentId": 8,
+   "expected": null
+  },
+  {
+   "appointmentId": 4,
+   "expected": null
+  }
+ ],
+ "overlaps": [
+  {
+   "name": "partial overlap",
+   "a": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "b": {
+    "id": 2,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 600,
+    "duration": 30,
+    "status": "confirmed"
+   },
+   "expected": true
+  },
+  {
+   "name": "back-to-back",
+   "a": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "b": {
+    "id": 2,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 615,
+    "duration": 30,
+    "status": "confirmed"
+   },
+   "expected": false
+  },
+  {
+   "name": "contained",
+   "a": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 540,
+    "duration": 60,
+    "status": "done"
+   },
+   "b": {
+    "id": 2,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 555,
+    "duration": 15,
+    "status": "checked_in"
+   },
+   "expected": true
+  },
+  {
+   "name": "different doctor",
+   "a": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "b": {
+    "id": 2,
+    "clientId": 1,
+    "doctorId": "d2",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "expected": false
+  },
+  {
+   "name": "different date",
+   "a": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "b": {
+    "id": 2,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-23",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "expected": false
+  },
+  {
+   "name": "cancelled frees the slot",
+   "a": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "b": {
+    "id": 2,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "cancelled"
+   },
+   "expected": false
+  },
+  {
+   "name": "no-show frees the slot",
+   "a": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "no_show"
+   },
+   "b": {
+    "id": 2,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "expected": false
+  },
+  {
+   "name": "same id never overlaps itself",
+   "a": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "b": {
+    "id": 1,
+    "clientId": 1,
+    "doctorId": "d1",
+    "date": "2026-12-22",
+    "start": 570,
+    "duration": 45,
+    "status": "confirmed"
+   },
+   "expected": false
+  }
+ ],
+ "hours": [
+  {
+   "date": "2026-12-21",
+   "open": 480,
+   "close": 1080
+  },
+  {
+   "date": "2026-12-26",
+   "open": 540,
+   "close": 840
+  },
+  {
+   "date": "2026-12-27",
+   "open": 540,
+   "close": 840
+  },
+  {
+   "date": "2027-01-01",
+   "open": 480,
+   "close": 1080
+  }
+ ],
+ "format": {
+  "range": [
+   [
+    570,
+    615,
+    "9:30–10:15 AM"
+   ],
+   [
+    690,
+    735,
+    "11:30 AM–12:15 PM"
+   ],
+   [
+    720,
+    750,
+    "12:00–12:30 PM"
+   ],
+   [
+    0,
+    30,
+    "12:00–12:30 AM"
+   ]
+  ],
+  "time": [
+   [
+    0,
+    "12:00 AM"
+   ],
+   [
+    540,
+    "9:00 AM"
+   ],
+   [
+    765,
+    "12:45 PM"
+   ],
+   [
+    1080,
+    "6:00 PM"
+   ]
+  ],
+  "dateShort": [
+   [
+    "2026-12-21",
+    "Mon, Dec 21"
+   ],
+   [
+    "2027-01-01",
+    "Fri, Jan 1"
+   ]
+  ],
+  "dateLong": [
+   [
+    "2026-12-20",
+    "Sunday, December 20, 2026"
+   ],
+   [
+    "2027-01-01",
+    "Friday, January 1, 2027"
+   ],
+   [
+    "2028-02-29",
+    "Tuesday, February 29, 2028"
+   ]
+  ],
+  "addDays": [
+   [
+    "2026-12-31",
+    1,
+    "2027-01-01"
+   ],
+   [
+    "2026-03-01",
+    -1,
+    "2026-02-28"
+   ],
+   [
+    "2028-03-01",
+    -1,
+    "2028-02-29"
+   ],
+   [
+    "2026-12-21",
+    -14,
+    "2026-12-07"
+   ]
+  ],
+  "money": [
+   [
+    0,
+    "$0"
+   ],
+   [
+    8500,
+    "$85"
+   ],
+   [
+    100500,
+    "$1,005"
+   ],
+   [
+    1285000,
+    "$12,850"
+   ],
+   [
+    123456700,
+    "$1,234,567"
+   ]
+  ]
+ },
+ "reminders": {
+  "text": [
+   {
+    "firstName": "Jane",
+    "serviceId": "s1",
+    "doctorId": "d1",
+    "date": "2026-12-21",
+    "start": 570,
+    "expected": "Hi Jane, this is a reminder of your GP consultation with Dr. Okafor on Mon, Dec 21 at 9:30 AM. Reply C to confirm or call (415) 555-0100. Linden Street Clinic"
+   },
+   {
+    "firstName": "Zoë",
+    "serviceId": "s7",
+    "doctorId": "d3",
+    "date": "2026-12-22",
+    "start": 690,
+    "expected": "Hi Zoë, this is a reminder of your mole removal with Dr. Lindqvist on Tue, Dec 22 at 11:30 AM. Reply C to confirm or call (415) 555-0100. Linden Street Clinic"
+   }
+  ],
+  "schedule": [
+   {
+    "date": "2026-12-23",
+    "start": 600,
+    "now": "2026-12-21T10:30",
+    "expected": "2026-12-22T10:00"
+   },
+   {
+    "date": "2026-12-22",
+    "start": 600,
+    "now": "2026-12-21T10:30",
+    "expected": "2026-12-21T10:30"
+   },
+   {
+    "date": "2027-01-01",
+    "start": 480,
+    "now": "2026-12-21T10:30",
+    "expected": "2026-12-31T08:00"
+   }
+  ],
+  "retry": [
+   {
+    "attempts": 1,
+    "permanent": false,
+    "expected": 1
+   },
+   {
+    "attempts": 2,
+    "permanent": false,
+    "expected": 5
+   },
+   {
+    "attempts": 3,
+    "permanent": false,
+    "expected": 15
+   },
+   {
+    "attempts": 4,
+    "permanent": false,
+    "expected": null
+   },
+   {
+    "attempts": 1,
+    "permanent": true,
+    "expected": null
+   }
+  ]
+ },
+ "stats": {
+  "appointments": [
+   {
+    "date": "2026-12-21",
+    "start": 540,
+    "serviceId": "s1",
+    "priceCents": 8500,
+    "status": "done"
+   },
+   {
+    "date": "2026-12-21",
+    "start": 600,
+    "serviceId": "s1",
+    "priceCents": 8500,
+    "status": "no_show"
+   },
+   {
+    "date": "2026-12-22",
+    "start": 600,
+    "serviceId": "s7",
+    "priceCents": 26000,
+    "status": "confirmed"
+   },
+   {
+    "date": "2026-12-22",
+    "start": 630,
+    "serviceId": "s2",
+    "priceCents": 4500,
+    "status": "cancelled"
+   },
+   {
+    "date": "2026-12-27",
+    "start": 540,
+    "serviceId": "s1",
+    "priceCents": 8500,
+    "status": "checked_in"
+   },
+   {
+    "date": "2026-12-28",
+    "start": 600,
+    "serviceId": "s1",
+    "priceCents": 8500,
+    "status": "done"
+   }
+  ],
+  "weeks": [
+   {
+    "today": "2026-12-23",
+    "which": "this",
+    "from": "2026-12-21",
+    "to": "2026-12-27"
+   },
+   {
+    "today": "2026-12-21",
+    "which": "last",
+    "from": "2026-12-14",
+    "to": "2026-12-20"
+   },
+   {
+    "today": "2026-12-27",
+    "which": "this",
+    "from": "2026-12-21",
+    "to": "2026-12-27"
+   },
+   {
+    "today": "2027-01-01",
+    "which": "this",
+    "from": "2026-12-28",
+    "to": "2027-01-03"
+   }
+  ],
+  "cases": [
+   {
+    "from": "2026-12-21",
+    "to": "2026-12-27",
+    "expected": {
+     "bookings": 4,
+     "cancellations": 1,
+     "noShows": 1,
+     "doneCount": 1,
+     "noShowRate": 0.5,
+     "revenueDoneCents": 8500,
+     "revenueProjectedCents": 43000,
+     "days": [
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1
+     ],
+     "hours": [
+      0,
+      2,
+      2,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "services": [
+      {
+       "id": "s7",
+       "doneCents": 0,
+       "projectedCents": 26000
+      },
+      {
+       "id": "s1",
+       "doneCents": 8500,
+       "projectedCents": 17000
+      }
+     ]
+    }
+   },
+   {
+    "from": "2027-01-04",
+    "to": "2027-01-10",
+    "expected": {
+     "bookings": 0,
+     "cancellations": 0,
+     "noShows": 0,
+     "doneCount": 0,
+     "noShowRate": null,
+     "revenueDoneCents": 0,
+     "revenueProjectedCents": 0,
+     "days": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "hours": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "services": []
+    }
+   }
+  ]
+ }
+}

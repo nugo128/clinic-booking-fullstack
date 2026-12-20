@@ -1,0 +1,75 @@
+/* Design tokens — direction B "Bold modern product": a dark app frame (sidebar) in both themes,
+   neutral cool greys, one cobalt accent, status hues on a shared lightness curve (Stripe-style
+   level pairs: every *-soft background passes 4.5:1 with its own text colour), doctor hues for avatars.
+   Breakpoints used across the styles: 400px (logo), 480px (form grid), 640px (phone / tablet),
+   900px (toolbar row, reminders table), 1100px (sidebar, master-detail), 1280px (full doctor names). */
+:root{
+  color-scheme:light dark;
+  /* Neutrals (Geist-like roles: bg / surface / hover / border / text) */
+  --bg:light-dark(#F6F6F7,#0D0E11);
+  --surface:light-dark(#FFFFFF,#16171B);
+  --surface-2:light-dark(#EFF0F2,#1E2025);
+  --ink:light-dark(#0F1115,#ECEDEF);
+  --muted:light-dark(#5B6170,#9EA3AE);
+  --line:light-dark(#E4E5E9,#2A2C32);
+  --line-soft:light-dark(#EEEFF2,#212328);
+  --line-strong:light-dark(#8A909B,#646A76);
+  /* Cobalt accent */
+  --primary:light-dark(#2251D1,#8CAEFF);
+  --on-primary:light-dark(#FFFFFF,#0A1433);
+  --primary-soft:light-dark(#EAF0FF,#18223E);
+  --primary-tint:light-dark(#B9CBFA,#2C3F78);
+  --primary-hover:light-dark(#1A45B8,#A9C1FF);
+  /* Status hues */
+  --support:light-dark(#8A4B00,#F2B65A);
+  --support-soft:light-dark(#FFF1DC,#2E2414);
+  --accent:light-dark(#C4221F,#FF8F87);
+  --on-accent:light-dark(#FFFFFF,#2A0B0A);
+  --accent-soft:light-dark(#FDE8E7,#3A1B1B);
+  --focus:var(--primary);
+  /* Dark app frame (same in both themes; a notch darker than the dark canvas) */
+  --side-bg:light-dark(#111216,#09090B);
+  --side-ink:#EDEEF0;
+  --side-muted:#A3A9B5;
+  --side-hover:rgb(255 255 255/.06);
+  --side-active:rgb(255 255 255/.10);
+  --side-line:rgb(255 255 255/.08);
+  --side-focus:#8CAEFF;
+  /* Doctor hues (avatars only; white text >= 5:1 on each) */
+  --doc-d1:#0F766E;
+  --doc-d2:#B4470F;
+  --doc-d3:#BE185D;
+  --doc-d4:#3F7D20;
+  --toast-bg:light-dark(#111216,#ECEDEF);
+  --toast-ink:light-dark(#F6F6F7,#0D0E11);
+  --toast-link:light-dark(#A9C1FF,#2251D1);
+  --toast-err:light-dark(#FF8F87,#C4221F);
+  --radius:10px;
+  --past:light-dark(#FAFAFB,#121317);
+  --past-hatch:light-dark(rgb(15 17 21/.055),rgb(255 255 255/.045));
+  --av-1:light-dark(#DCE5FF,#24325C);
+  --av-2:light-dark(#FDE3D2,#4A2C1C);
+  --av-3:light-dark(#D9F0E1,#1E3B2A);
+  --av-4:light-dark(#F0E0F7,#3B2548);
+  --tone-blue:light-dark(#E6EDFF,#1B2647);
+  --tone-rose:light-dark(#FDE8E7,#3A1B1B);
+  --tone-amber:light-dark(#FFF1DC,#2E2414);
+  --tone-green:light-dark(#E2F3E7,#17301F);
+  --shadow-c1:light-dark(rgb(15 17 21/.05),rgb(0 0 0/.4));
+  --shadow-c2:light-dark(rgb(15 17 21/.14),rgb(0 0 0/.55));
+  --shadow-c3:light-dark(rgb(15 17 21/.24),rgb(0 0 0/.65));
+  --shadow-1:0 1px 2px var(--shadow-c1);
+  --shadow-2:0 1px 2px var(--shadow-c1),0 8px 24px -6px var(--shadow-c2);
+  --shadow-3:0 0 0 1px light-dark(transparent,rgb(255 255 255/.06)),0 24px 48px -12px var(--shadow-c3);
+  --hairline-top:inset 0 1px 0 light-dark(rgb(255 255 255/.6),rgb(255 255 255/.04));
+  --backdrop:light-dark(rgb(15 17 21/.42),rgb(0 0 0/.62));
+  --menu-bg:light-dark(#FFFFFF,#1E2025);
+  --ease-out:cubic-bezier(.2,.8,.2,1);
+  --ease-in:cubic-bezier(.4,0,1,1);
+  --slot:28px;
+  --side-w:248px;
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-display:"Inter Display","Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}

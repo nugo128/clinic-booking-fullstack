@@ -1,0 +1,222 @@
+/* Today view: day bar, filter bar, time grid, appointment blocks, now-line, phone agenda, cancelled list.
+   Blocks: status = 3px left stripe + tint + Linear-style glyph; controls always top right;
+   "Next" tag instead of a random filled button; now-line drawn under the blocks. */
+/* ---------- Day bar ---------- */
+.daybar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-bottom:16px}
+@media (min-width:900px){.daybar{flex-wrap:nowrap}.daybar-tools{margin-left:auto}}
+.daybar-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;flex:1 1 280px}
+.daybar-title .view-title{min-width:0}
+.daynav{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--surface);overflow:hidden;flex:none;box-shadow:var(--shadow-1),var(--hairline-top)}
+.daynav>button{border:0;border-radius:0;min-height:40px;height:40px}
+.daynav>.icon-btn{width:40px}
+.daynav>button[disabled]{opacity:1;color:var(--muted);cursor:default;background:transparent}
+.daynav>button+button{border-left:1px solid var(--line)}
+.daynav .btn{padding:0 14px;font-size:14px}
+.daybar-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+@media (min-width:640px){.daybar-tools{flex:0 0 auto;flex-wrap:nowrap}.daybar-title{flex:1 1 auto}}
+/* Date jump: the real <input type=date> styled as a 40px icon button; it widens to show the value while focused. */
+.date-pick{position:relative;display:inline-flex;flex:none}
+.date-pick .date-ico{position:absolute;left:11px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--ink);pointer-events:none;transition:opacity .12s}
+.daybar-tools input[type="date"]{width:44px;min-height:40px;height:40px;padding:0;color:transparent;border-color:var(--line);box-shadow:var(--shadow-1),var(--hairline-top);cursor:pointer;transition:width .15s var(--ease-out)}
+.daybar-tools input[type="date"]::-webkit-datetime-edit{opacity:0}
+.daybar-tools input[type="date"]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;opacity:0;cursor:pointer}
+.daybar-tools input[type="date"]:hover{background:var(--surface-2);border-color:var(--line-strong)}
+.date-pick:focus-within input[type="date"]{width:168px;padding:0 10px 0 38px;color:var(--ink)}
+.date-pick:focus-within input[type="date"]::-webkit-datetime-edit{opacity:1}
+.daybar-tools .btn-primary{min-height:40px}
+@media (pointer:coarse){.daynav>button,.daybar-tools input[type="date"],.daybar-tools .btn-primary{min-height:44px;height:44px}}
+@media (max-width:639.98px){.daybar-tools{width:100%}.daybar-tools .btn-primary{flex:1 1 auto}}
+
+/* ---------- Filter bar: doctor chips + day summary strip ---------- */
+.filterbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;margin-bottom:14px}
+.filterbar>*{min-width:0}
+.summary{display:flex;flex-wrap:wrap;align-items:stretch;padding:0;margin:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow-1);overflow:hidden}
+.summary-item{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 14px;border-left:1px solid var(--line-soft)}
+.summary-item:first-child{border-left:0}
+.summary-item svg{width:15px;height:15px;flex:none;stroke-width:2}
+.summary-item.booked svg{color:var(--primary)}
+.summary-item.checked_in svg{color:var(--support)}
+.summary-item.no_show svg{color:var(--accent)}
+.summary-item.done svg,.summary-item.cancelled svg{color:var(--muted)}
+.summary-item b{font:650 17px/1.1 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.summary-item span{color:var(--muted);font-size:13px;white-space:nowrap}
+@media (max-width:1099.98px){.filterbar{flex-direction:column;flex-wrap:nowrap;align-items:stretch}.summary{order:-1;align-self:flex-start}}
+@media (max-width:639.98px){.summary{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-self:stretch}.summary-item{display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:2px 5px;padding:8px 4px;text-align:center}.summary-item span{grid-column:1/-1;font-size:12px}}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px 2px;scroll-snap-type:x proximity;scroll-padding-inline:16px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.chip{flex:none;position:relative;scroll-snap-align:start;min-height:36px;padding:0 12px 0 5px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;color:var(--ink);box-shadow:var(--shadow-1)}
+.chip::before{content:"";position:absolute;inset:-4px 0}
+.chip#filter-all{padding-left:14px}
+.chip:hover{background:var(--surface-2);border-color:var(--line-strong)}
+.mono{width:28px;height:28px;border-radius:999px;background:var(--surface-2);display:inline-grid;place-items:center;font:650 11.5px/1 var(--font);color:#fff;flex:none;letter-spacing:.02em;box-shadow:inset 0 0 0 1px rgb(255 255 255/.14)}
+.mono.doc-d1{background:var(--doc-d1)}
+.mono.doc-d2{background:var(--doc-d2)}
+.mono.doc-d3{background:var(--doc-d3)}
+.mono.doc-d4{background:var(--doc-d4)}
+.chip .mono{width:26px;height:26px;font-size:10.5px}
+@media (pointer:coarse){.chip{min-height:44px}}
+.chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:0 1px 2px var(--shadow-c2)}
+.chip .chip-count{font-size:12.5px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface-2);display:inline-grid;place-items:center}
+.chip[aria-pressed="true"] .chip-count{background:color-mix(in srgb,var(--bg) 18%,transparent);color:var(--bg)}
+@media (min-width:1100px){.chips{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}}
+
+/* ---------- Time grid ---------- */
+.schedule{overflow:hidden;border-radius:12px}
+.grid-scroll{height:calc(100dvh - 300px);min-height:380px;scroll-padding-top:62px;overflow:auto;overscroll-behavior:contain;position:relative;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 18px),transparent)}
+@media (min-width:1100px){.grid-scroll{height:calc(100dvh - 176px)}}
+@media (min-width:1100px) and (max-width:1279.98px){.grid-scroll{height:calc(100dvh - 216px)}}
+.grid-head,.grid-body{display:grid;grid-template-columns:56px repeat(var(--cols),minmax(0,1fr))}
+.grid-head{position:sticky;top:0;z-index:6;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 6px 10px -8px var(--shadow-c2)}
+.grid-head>div{min-width:0}
+.doc-head{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:56px;border-left:1px solid var(--line-soft)}
+.doc-txt{min-width:0}
+@media (max-width:899.98px){.doc-head .mono{display:none}}
+.doc-name{font-weight:600;font-size:14px;line-height:1.25;letter-spacing:-.005em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-meta{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-name .short{display:none}
+@media (max-width:1279.98px){.doc-name .full{display:none}.doc-name .short{display:inline}}
+.grid-body{position:relative;padding:10px 0 12px}
+.time-col{position:relative;border-right:1px solid var(--line)}
+.time-label{position:absolute;right:8px;transform:translateY(-50%);font-size:12px;color:var(--muted);white-space:nowrap;line-height:1;font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:.01em}
+.time-label.half{font-weight:400}
+@media (max-width:1099.98px){.time-label.half{display:none}}
+.doc-col{position:relative;min-width:0;border-left:1px solid var(--line-soft)}
+.slot{height:var(--slot);border-top:1px solid transparent}
+.slot.half{border-top-color:var(--line-soft)}
+.slot.hour{border-top-color:var(--line)}
+.slot.past{background-color:var(--past);background-image:repeating-linear-gradient(135deg,transparent 0 7px,var(--past-hatch) 7px 8px)}
+.slot:not(.past){cursor:pointer}
+.slot:not(.past):hover{background:var(--primary-soft)}
+.slot:not(.past):hover::after{content:"+ " attr(data-label);display:block;font-size:12.5px;line-height:calc(var(--slot) - 2px);color:var(--primary);padding-left:10px;font-weight:600}
+/* The line runs under the blocks; the dot and the label sit over the gutter. */
+.now-line{position:absolute;left:56px;right:0;height:2px;background:var(--accent);z-index:1;pointer-events:none}
+.now-line::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
+.now-label{position:absolute;left:4px;width:46px;text-align:center;transform:translateY(-50%);z-index:5;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:700;line-height:1;padding:4px 0;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none;letter-spacing:-.01em;box-shadow:0 1px 2px var(--shadow-c2)}
+
+/* ---------- Appointment blocks ---------- */
+.appt{--st:var(--primary);position:absolute;z-index:2;display:flex;align-items:flex-start;background:color-mix(in srgb,var(--st) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--st) 24%,var(--line));border-left:3px solid var(--st);border-radius:6px;overflow:hidden;container-type:size;container-name:appt;box-shadow:var(--shadow-1);cursor:pointer}
+.appt.st-checked_in{--st:var(--support)}
+.appt.st-done{--st:var(--line-strong);background:var(--surface);border-color:var(--line);border-left-color:var(--line-strong)}
+.appt.st-no_show{--st:var(--accent);background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,var(--surface)) 0 6px,var(--surface) 6px 12px)}
+.appt:hover{border-color:color-mix(in srgb,var(--st) 55%,var(--line));border-left-color:var(--st);box-shadow:var(--shadow-2);z-index:3}
+.appt.is-selected{outline:2px solid var(--focus);outline-offset:1px;z-index:4}
+.appt-body{flex:1 1 auto;align-self:stretch;min-width:0;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;border:0;background:transparent;padding:4px 4px 4px 8px;color:var(--ink);line-height:18px;overflow:hidden;border-radius:4px}
+.appt-body:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
+.appt-body>span{display:block;flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appt-time{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;font-weight:500}
+.appt-body>.appt-time{display:flex;align-items:center;gap:6px}
+.appt-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.appt-t.t-short{display:none}
+@container appt (max-width:259px){.appt.has-action .t-full,.appt.up-next .t-full{display:none}.appt.has-action .t-short,.appt.up-next .t-short{display:block}.appt.up-next .appt-t.t-short{display:none}}
+.next-tag{flex:none;display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;background:var(--primary);color:var(--on-primary);font-size:11px;font-weight:650;letter-spacing:0;line-height:1}
+.appt-name{font-size:13.5px;font-weight:600;letter-spacing:-.005em}
+.appt-svc{font-size:12.5px;color:var(--muted)}
+.appt-arrived{font-size:12.5px;color:var(--support);font-weight:600}
+.appt-noshow{font-size:12.5px;color:var(--accent);font-weight:600}
+.st-done .appt-name{color:var(--muted);font-weight:500}
+.appt-ctl{flex:none;display:flex;align-items:center;gap:4px;padding:4px 4px 0 0}
+/* In-block status chip: glyph only on narrow blocks (the stripe carries the colour), glyph + label when there is room. */
+.appt .pill{height:22px;padding:0 4px;background:color-mix(in srgb,var(--surface) 70%,transparent);font-size:12px;gap:4px}
+.appt.st-done .pill{background:transparent;border-color:transparent}
+.appt .pill .pill-label{display:none}
+.appt .pill .caret{display:inline-block;width:11px;height:11px;margin:0 -1px 0 -1px;opacity:.75}
+.appt .pill{border:1px solid color-mix(in srgb,currentColor 32%,transparent);padding:0 3px 0 5px}
+.appt-action{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:22px;min-width:22px;padding:0 6px;border-radius:5px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font-size:12px;font-weight:600;white-space:nowrap;box-shadow:var(--shadow-1)}
+.appt-action:hover{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.appt-action svg{width:14px;height:14px;flex:none;stroke-width:2}
+.appt-action .lbl{display:none}
+.appt.d15{align-items:center}
+.appt.d15 .appt-body{flex-direction:row;align-items:center;gap:6px;padding:0 4px 0 8px}
+.appt.d15 .appt-time{flex:none}
+.appt.d15 .appt-body>.appt-name{flex:0 1 auto;min-width:0}
+.appt.d15 .appt-svc,.appt.d15 .appt-arrived,.appt.d15 .appt-noshow,.appt.d30 .appt-svc,.appt.d30 .appt-arrived,.appt.d30 .appt-noshow{display:none}
+.appt.d15 .appt-ctl{padding:0 3px 0 0}
+.appt.d15 .pill,.appt.d15 .appt-action{height:20px;min-width:20px;padding:0 3px}
+.appt.d15.has-action .pill{display:none}
+/* a checked-in 30-min block shows its arrival time in place of the time range. */
+/* 30+ min blocks: controls pinned top right; only the first text line makes room for them,
+   so name and service use the full block width. */
+.appt{--ctl-w:30px}
+.appt.has-action{--ctl-w:56px}
+.appt.d30 .appt-ctl,.appt.d45 .appt-ctl,.appt.dL .appt-ctl{position:absolute;top:4px;right:4px;padding:0}
+.appt.d30 .appt-body>.appt-time,.appt.d45 .appt-body>.appt-time,.appt.dL .appt-body>.appt-time{padding-right:var(--ctl-w)}
+.appt.has-action .appt-body{--ctl-w:56px}
+.appt-body{padding-top:5px}
+@container appt (min-width:200px){
+  .appt.d30 .appt-action .lbl,.appt.d45 .appt-action .lbl,.appt.dL .appt-action .lbl{display:inline}
+  .appt.has-action .appt-body{--ctl-w:118px}
+}
+@container appt (min-width:300px){
+  .appt.d45 .pill .pill-label,.appt.dL .pill .pill-label{display:inline}
+  .appt.d45 .pill,.appt.dL .pill{padding:0 8px 0 5px}
+  .appt.d45 .appt-body,.appt.dL .appt-body{--ctl-w:112px}
+  .appt.d45.has-action .appt-body,.appt.dL.has-action .appt-body{--ctl-w:200px}
+}
+@container appt (max-width:260px){
+  .appt.d15.up-next .appt-t{display:none}
+}
+@container appt (max-width:110px){
+  .appt.d15 .appt-time{display:none}
+}
+
+/* ---------- Phone agenda ---------- */
+.agenda{display:flex;flex-direction:column;gap:8px}
+.agenda-card{--st:var(--primary);display:grid;grid-template-columns:78px minmax(0,1fr);gap:4px 12px;padding:12px 14px 12px 12px;min-width:0;border-left:3px solid var(--st)}
+.agenda-card.st-checked_in{--st:var(--support)}
+.agenda-card.st-done{--st:var(--line-strong);background:transparent;box-shadow:none}
+.agenda-card.st-no_show{--st:var(--accent)}
+.agenda-card.st-done .appt-name,.agenda-card.st-done .agenda-when b{color:var(--muted);font-weight:500}
+.agenda-when{font-variant-numeric:tabular-nums;line-height:1.3;white-space:nowrap;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.agenda-when b{display:block;font-size:15px;font-weight:650;letter-spacing:-.01em}
+.agenda-when span{font-size:13px;color:var(--muted)}
+.agenda-when .next-tag{color:var(--on-primary);font-size:11px;margin-top:2px}
+.agenda-card .appt-body{padding:0;gap:2px;border-radius:6px;min-height:44px;line-height:1.35}
+.agenda-card .appt-name{font-size:15.5px}
+.agenda-card .appt-svc{font-size:13.5px}
+.agenda-card .appt-arrived,.agenda-card .appt-noshow{font-size:13.5px}
+.agenda-card .appt-body>span{white-space:normal}
+.agenda-ctl{grid-column:2;display:flex;align-items:center;gap:8px;margin-top:6px}
+.agenda-ctl .pill{height:34px;padding:0 12px;font-size:13.5px}
+.agenda-ctl .pill::before{content:"";position:absolute;inset:-5px}
+.agenda-ctl .appt-action{height:44px;padding:0 16px;font-size:14.5px;border-radius:8px;margin-left:auto}
+.agenda-ctl .appt-action .lbl{display:inline}
+.now-divider{display:flex;align-items:center;gap:10px;color:var(--accent);font-weight:700;font-size:12.5px;padding:4px 0;font-variant-numeric:tabular-nums}
+.now-divider::before,.now-divider::after{content:"";height:2px;background:var(--accent);flex:1;border-radius:2px}
+.now-divider::before{flex:0 0 12px}
+details.fold.earlier{margin:0 0 8px}
+details.fold.earlier>summary{font-weight:500;color:var(--muted);font-size:14.5px}
+details.fold.earlier>summary b{color:var(--ink);font-weight:600}
+details.fold.earlier .agenda{padding:0 8px 8px}
+
+.empty{padding:40px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.empty h3{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.empty p{color:var(--muted);max-width:42ch;font-size:14.5px}
+
+details.fold{margin-top:16px}
+details.fold>summary{min-height:48px;display:flex;align-items:center;gap:8px;padding:0 16px;cursor:pointer;font-weight:600;font-size:14.5px;list-style:none;border-radius:12px}
+details.fold>summary:hover{background:var(--surface-2)}
+details.fold>summary::-webkit-details-marker{display:none}
+details.fold>summary::before{content:"";width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);margin-right:4px;transition:transform .15s}
+details.fold[open]>summary::before{transform:rotate(45deg)}
+details.fold>summary .count{color:var(--muted);font-weight:500}
+.cx-list>li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;border-top:1px solid var(--line)}
+.cx-info{flex:1 1 240px;min-width:0}
+.cx-info b{font-weight:600;font-size:14.5px}
+.cx-info .muted{font-size:13.5px}
+.cx-actions{display:flex;gap:8px}
+.appt.up-next .appt-action,.agenda-card.up-next .appt-action{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.appt.up-next .appt-action:hover,.agenda-card.up-next .appt-action:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+details.fold.earlier>summary{font-variant-numeric:tabular-nums}
+details.fold.earlier>summary{flex-wrap:wrap;column-gap:0;row-gap:0;align-content:center}
+.earlier-part{white-space:nowrap}
+.earlier-part+.earlier-part{white-space:pre}
+b.earlier-part{margin-right:4px}
+/* QA-8: a 30-min checked-in block reads "10:15  Jane Ortiz" / "Arrived 10:10 AM" (second line full width). */
+.name-inline{font-size:13.5px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.appt.d30.st-checked_in .appt-time .appt-t{flex:none}
+.appt.d30.st-checked_in .appt-body>.appt-name{display:none}
+.appt.d30.st-checked_in .appt-body>.appt-arrived{display:block}
+/* QA-8: on narrow columns a checked-in 30-min block keeps "10:15 Name" readable: Done becomes icon-only. */
+@container appt (max-width:259px){
+  .appt.d30.st-checked_in .appt-action .lbl{display:none}
+  .appt.d30.st-checked_in .appt-body{--ctl-w:64px}
+}

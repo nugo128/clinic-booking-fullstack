@@ -1,0 +1,15 @@
+/* Global styles: the shared clinic design system (tokens, components, views), then app-specific additions (app.css). */
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/layout.css';
+@import './styles/components/controls.css';
+@import './styles/components/pills.css';
+@import './styles/views/today.css';
+@import './styles/components/status-menu.css';
+@import './styles/views/clients.css';
+@import './styles/views/reminders.css';
+@import './styles/views/stats.css';
+@import './styles/components/dialogs.css';
+@import './styles/components/toast.css';
+@import './styles/app.css';
+@import './styles/motion.css';

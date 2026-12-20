@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Zero third-party packages: everything here comes from the ASP.NET Core shared framework. -->
+  <PropertyGroup>
+    <RootNamespace>Clinic.Api</RootNamespace>
+    <UserSecretsId>clinic-booking-fullstack-api</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Clinic.Infrastructure/Clinic.Infrastructure.csproj" />
+    <InternalsVisibleTo Include="Clinic.Api.Tests" />
+  </ItemGroup>
+</Project>

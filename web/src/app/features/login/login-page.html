@@ -1,0 +1,55 @@
+<main class="login" id="main">
+  <aside class="login-aside">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect width="40" height="40" rx="11" fill="var(--primary)"/><path d="M20 30.5c-6.2-3.6-10-8.4-10-13.2A5.6 5.6 0 0 1 20 13.9a5.6 5.6 0 0 1 10 3.4c0 4.8-3.8 9.6-10 13.2z" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 30.5V18.5M20 23l-3.4-2.6M20 25.6l3.4-2.6" fill="none" stroke="var(--on-primary)" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <div class="brand-txt"><p class="h1-like"><b>Linden Street Clinic</b></p><p class="brand-sub">Sample data — demo only</p></div>
+    </div>
+    <ul class="login-pitch">
+      <li><app-icon name="calendar" />Day schedule by doctor, bookings checked by the server</li>
+      <li><app-icon name="message" />SMS reminders sent by a background job, with retries</li>
+      <li><app-icon name="shield" />Roles and an append-only audit log</li>
+    </ul>
+    <p class="stack">Angular 22 · ASP.NET Core (.NET 10)</p>
+  </aside>
+  <div class="login-pane">
+  <div class="login-card card">
+    <div>
+      <h1 class="login-title">Sign in</h1>
+    </div>
+    <p class="login-lede">Staff only. Pick a demo role to look around.</p>
+    @if (demo) {
+      <p class="demo-banner" id="demo-banner"><app-icon name="monitor" /><span><b>Demo mode</b> — runs entirely in your browser; the full version uses the .NET API.</span></p>
+    }
+    @if (session.notice(); as n) { <p class="login-notice" role="status">{{ n }}</p> }
+
+    <h2 class="login-h">Demo roles</h2>
+    <ul class="role-list">
+      @for (a of accounts; track a.email) {
+        <li>
+          <button type="button" class="role-btn" [id]="'login-' + a.role.toLowerCase().replace(' ', '-')" (click)="signIn(a.email, password, a.email)" [attr.aria-busy]="busy() === a.email || null">
+            <span class="role-ico" [class]="'role-ico r-' + a.role.toLowerCase().replace(' ', '-')"><app-icon [name]="a.icon" /></span>
+            <span class="role-txt"><b>{{ a.role }}</b><span>{{ a.who }}</span><small>{{ a.can }}</small></span>
+            <span class="role-go">{{ busy() === a.email ? 'Signing in…' : 'Sign in' }}<app-icon name="chevR" /></span>
+          </button>
+        </li>
+      }
+    </ul>
+
+    <details class="login-manual">
+      <summary>Sign in with email and password</summary>
+      <form novalidate [formGroup]="form" (ngSubmit)="signIn()">
+        <div class="field"><label for="login-email">Email</label><input id="login-email" type="email" autocomplete="username" formControlName="email" placeholder="frontdesk@linden.demo"></div>
+        <div class="field"><label for="login-password">Password</label><input id="login-password" type="password" autocomplete="current-password" formControlName="password"></div>
+        <button type="submit" class="btn btn-primary" [attr.aria-busy]="busy() === 'form' || null">{{ busy() === 'form' ? 'Signing in…' : 'Sign in' }}</button>
+      </form>
+      <p class="muted login-creds">Demo accounts use the password <code>{{ password }}</code> (also <code>dr.reyes&#64;</code>, <code>dr.lindqvist&#64;</code>, <code>dr.brooks&#64;linden.demo</code>).</p>
+    </details>
+
+    @if (error(); as e) { <p class="field-error login-error" role="alert"><app-icon name="alert" />{{ e }}</p> }
+  </div>
+  <p class="login-foot">
+    Portfolio demo: Angular 22 + ASP.NET Core (.NET 10). No real patients.
+    <button type="button" class="btn btn-ghost btn-sm" (click)="theme.cycle()">Theme: {{ theme.mode() }}</button>
+  </p>
+  </div>
+</main>

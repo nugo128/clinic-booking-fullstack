@@ -1,0 +1,114 @@
+<dialog #dlg class="dlg" id="booking-dialog" aria-labelledby="bk-title" (cancel)="onCancel($event)" (click)="onBackdrop($event)">
+  <form class="dlg-inner" novalidate [formGroup]="form" (ngSubmit)="save()">
+    <div class="dlg-head">
+      <h2 id="bk-title">{{ title() }}</h2>
+      <button type="button" class="icon-btn" aria-label="Close" (click)="close()"><app-icon name="x" /></button>
+    </div>
+    <div class="dlg-body">
+      @if (errors().length || formError()) {
+        <div class="err-summary" id="bk-errors" role="alert" tabindex="-1" #summary>
+          @if (errors().length) {
+            <h3>Fix {{ errors().length === 1 ? '1 field' : errors().length + ' fields' }} to save</h3>
+            <ul>
+              @for (e of errors(); track $index) { <li><a [href]="'#' + fieldId(e.field)" (click)="focusField(e.field, $event)">{{ e.message }}</a></li> }
+            </ul>
+          } @else {
+            <h3>Couldn't save</h3>
+            <p>{{ formError() }}</p>
+          }
+        </div>
+      }
+
+      @if (editing(); as e) {
+        <div class="status-row" id="bk-status-row"><span class="muted">Current status</span><app-status-pill [status]="e.status" /></div>
+        <div class="field">
+          <span class="field-label">Client</span>
+          <p class="client-fixed">{{ e.clientName }} <span class="muted tnum">{{ e.clientPhone }}</span></p>
+        </div>
+      } @else {
+        <fieldset class="fs">
+          <legend>Client</legend>
+          <div class="radios">
+            <label for="bk-mode-existing"><input type="radio" id="bk-mode-existing" formControlName="clientMode" value="existing"> Existing client</label>
+            <label for="bk-mode-new"><input type="radio" id="bk-mode-new" formControlName="clientMode" value="new"> New client</label>
+          </div>
+          @if (mode() === 'existing') {
+            <div class="field">
+              <label for="bk-client-filter">Find client</label>
+              <input type="text" id="bk-client-filter" formControlName="clientFilter" placeholder="Type a name or phone" autocomplete="off" aria-controls="bk-client">
+              <label for="bk-client" class="sr-only">Client</label>
+              <select id="bk-client" size="5" formControlName="clientId" [attr.aria-invalid]="errorFor().has('clientId') || null" aria-describedby="bk-client-error bk-client-count">
+                @for (c of clientOptions(); track c.id) { <option [value]="'' + c.id">{{ c.lastName ? c.lastName + ', ' + c.firstName : c.firstName }} — {{ c.phone }}</option> }
+              </select>
+              <p class="hint" id="bk-client-count">{{ clientTotal() > clientOptions().length ? 'Showing ' + clientOptions().length + ' of ' + clientTotal() + ' — type to narrow down' : clientTotal() + (clientTotal() === 1 ? ' client' : ' clients') }}</p>
+              @if (errorFor().get('clientId'); as m) { <p class="field-error" id="bk-client-error"><app-icon name="alert" />{{ m }}</p> }
+            </div>
+          } @else {
+            <div class="form-grid">
+              <div class="field"><label for="bk-first">First name</label><input id="bk-first" formControlName="firstName" maxlength="61" autocomplete="off" [attr.aria-invalid]="errorFor().has('firstName') || null" aria-describedby="bk-first-error">
+                @if (errorFor().get('firstName'); as m) { <p class="field-error" id="bk-first-error"><app-icon name="alert" />{{ m }}</p> }</div>
+              <div class="field"><label for="bk-last">Last name</label><input id="bk-last" formControlName="lastName" maxlength="61" autocomplete="off" [attr.aria-invalid]="errorFor().has('lastName') || null" aria-describedby="bk-last-error">
+                @if (errorFor().get('lastName'); as m) { <p class="field-error" id="bk-last-error"><app-icon name="alert" />{{ m }}</p> }</div>
+              <div class="field span2"><label for="bk-phone">Mobile phone</label><input id="bk-phone" type="tel" inputmode="tel" formControlName="phone" autocomplete="off" placeholder="(415) 555-0142" [attr.aria-invalid]="errorFor().has('phone') || null" aria-describedby="bk-phone-error">
+                @if (errorFor().get('phone'); as m) { <p class="field-error" id="bk-phone-error"><app-icon name="alert" />{{ m }}</p> }</div>
+            </div>
+          }
+        </fieldset>
+      }
+
+      <div class="form-grid">
+        <div class="field span2">
+          <label for="bk-service">Service</label>
+          <select id="bk-service" formControlName="serviceId" [attr.aria-invalid]="errorFor().has('serviceId') || null" aria-describedby="bk-service-error">
+            <option value="" disabled>Choose a service</option>
+            @for (s of meta.services(); track s.id) { <option [value]="s.id">{{ serviceLabel(s.id) }}</option> }
+          </select>
+          @if (errorFor().get('serviceId'); as m) { <p class="field-error" id="bk-service-error"><app-icon name="alert" />{{ m }}</p> }
+        </div>
+        <div class="field span2">
+          <label for="bk-doctor">Doctor</label>
+          <select id="bk-doctor" formControlName="doctorId" [attr.disabled]="locked() || null" [attr.aria-invalid]="errorFor().has('doctorId') || null" aria-describedby="bk-doctor-error">
+            <option value="" disabled>Choose a doctor</option>
+            @for (d of meta.doctors(); track d.id) { <option [value]="d.id">{{ d.name }} · {{ d.specialty }}</option> }
+          </select>
+          @if (errorFor().get('doctorId'); as m) { <p class="field-error" id="bk-doctor-error"><app-icon name="alert" />{{ m }}</p> }
+        </div>
+        <div class="field">
+          <label for="bk-date">Date</label>
+          <input id="bk-date" type="date" formControlName="date" [attr.min]="minDate()" [attr.disabled]="locked() || null" [attr.aria-invalid]="errorFor().has('date') || null" aria-describedby="bk-date-error">
+          @if (errorFor().get('date'); as m) { <p class="field-error" id="bk-date-error"><app-icon name="alert" />{{ m }}</p> }
+        </div>
+        <div class="field">
+          <label for="bk-time">Time</label>
+          <select id="bk-time" formControlName="start" [attr.disabled]="locked() || null" [attr.aria-invalid]="errorFor().has('start') || null" aria-describedby="bk-time-hint bk-time-error">
+            <option value="" disabled>{{ slots().length ? 'Choose a time' : 'Pick service, doctor, date' }}</option>
+            @if (startMissing()) { <option [value]="form.controls.start.value">{{ fmtStart(form.controls.start.value) }}</option> }
+            @for (s of slots(); track s.start) { <option [value]="s.start">{{ slotLabel(s) }}</option> }
+          </select>
+          @if (errorFor().get('start'); as m) { <p class="field-error" id="bk-time-error"><app-icon name="alert" />{{ m }}</p> }
+        </div>
+        @if (locked()) {
+          <p class="move-hint span2" id="bk-move-hint">Only confirmed appointments can be moved. Change the status to Confirmed first.</p>
+        }
+        <p class="hint span2 muted time-hint" id="bk-time-hint">Times marked “busy” or “past” stay selectable; the server explains why it can't book them.</p>
+        <div class="field span2">
+          <label for="bk-notes">Notes <span class="muted optional">(optional)</span></label>
+          <textarea id="bk-notes" formControlName="notes" rows="3" [attr.maxlength]="notesMax + 1" [attr.aria-invalid]="errorFor().has('notes') || null" aria-describedby="bk-notes-count bk-notes-error"></textarea>
+          <p class="counter" id="bk-notes-count">{{ notesLength() }} / {{ notesMax }}</p>
+          @if (errorFor().get('notes'); as m) { <p class="field-error" id="bk-notes-error"><app-icon name="alert" />{{ m }}</p> }
+        </div>
+      </div>
+    </div>
+    <div class="dlg-foot">
+      @if (editing()?.status === 'confirmed') {
+        <button type="button" class="btn btn-danger" id="bk-cancel-appt" (click)="setStatus('cancelled')">Cancel appointment</button>
+      }
+      @if (editing()?.status === 'cancelled') {
+        <button type="button" class="btn btn-secondary" id="bk-restore" (click)="setStatus('confirmed')">Restore</button>
+      }
+      <span class="spacer"></span>
+      <button type="button" class="btn btn-ghost" (click)="close()">Discard</button>
+      <button type="submit" class="btn btn-primary" id="bk-save" [attr.aria-disabled]="saving() || null">{{ saving() ? 'Saving…' : editing() ? 'Save changes' : 'Save booking' }}</button>
+    </div>
+  </form>
+</dialog>

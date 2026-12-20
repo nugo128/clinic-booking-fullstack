@@ -1,0 +1,55 @@
+<a class="skip" href="#main" (click)="$event.preventDefault(); main.focus()">Skip to content</a>
+<div class="app">
+  <aside class="sidebar">
+    <header class="app-header">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect width="40" height="40" rx="11" fill="var(--primary)"/><path d="M20 30.5c-6.2-3.6-10-8.4-10-13.2A5.6 5.6 0 0 1 20 13.9a5.6 5.6 0 0 1 10 3.4c0 4.8-3.8 9.6-10 13.2z" fill="none" stroke="var(--on-primary)" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 30.5V18.5M20 23l-3.4-2.6M20 25.6l3.4-2.6" fill="none" stroke="var(--on-primary)" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <div class="brand-txt">
+          <h1>Linden Street Clinic</h1>
+          <p class="brand-sub"><span class="sub-role">{{ roleLabel() }} · </span>Sample data — demo only</p>
+        </div>
+      </div>
+    </header>
+
+    <nav class="app-nav" aria-label="Main" [style.--nav-count]="nav().length">
+      @for (n of nav(); track n.path) {
+        <a class="nav-link" [routerLink]="n.path" routerLinkActive #rla="routerLinkActive" [attr.aria-current]="rla.isActive ? 'page' : null" [id]="'nav-' + n.path.slice(1)">
+          <span class="nav-ico"><app-icon [name]="n.icon" /></span><span class="nav-txt">{{ n.label }}</span>
+        </a>
+      }
+    </nav>
+
+    <div class="header-actions">
+      @if (session.user(); as u) {
+        <div class="side-user" [attr.aria-label]="'Signed in as ' + u.displayName + ', ' + roleLabel()" role="group">
+          <span class="side-avatar" [class]="'side-avatar ' + (u.doctorId ? 'doc-' + u.doctorId : 'role-' + u.role)" aria-hidden="true">{{ initials() }}</span>
+          <span class="side-user-txt"><b>{{ u.displayName }}</b><span>{{ u.displayName === roleLabel() ? u.email : roleLabel() }}</span></span>
+        </div>
+      }
+      <button type="button" class="btn btn-ghost side-btn" id="theme-btn" (click)="theme.cycle()" [attr.aria-label]="'Theme: ' + themeLabel()">
+        <span class="side-ico"><app-icon [name]="themeIcon()" /></span><span class="theme-lbl">{{ themeLabel() }}</span>
+      </button>
+      <button type="button" class="btn btn-ghost side-btn" id="sign-out" (click)="signOut()" aria-label="Sign out">
+        <span class="side-ico"><app-icon name="logout" /></span><span class="hide-phone">Sign out</span>
+      </button>
+    </div>
+
+    <footer class="app-footer">
+      <span class="dot" aria-hidden="true"></span>
+      @if (demo) {
+        <span><b>Demo mode</b> — runs in your browser; the full version uses the .NET API.</span>
+      } @else {
+        <span>Connected to the clinic API. Every change is checked by the server and audited.</span>
+      }
+    </footer>
+  </aside>
+
+  <main id="main" tabindex="-1" #main>
+    @if (meta.loaded()) {
+      <router-outlet />
+    } @else {
+      <p class="muted loading-line">Loading the front desk…</p>
+    }
+  </main>
+</div>
+<app-booking-dialog />

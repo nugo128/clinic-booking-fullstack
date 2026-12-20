@@ -1,0 +1,29 @@
+# Full stack on your machine:  docker compose up --build   →   http://localhost:8080
+# API docs (Swagger UI):          http://localhost:8080/docs
+# Reset everything:               docker compose down -v
+services:
+  api:
+    build: ./api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      Clinic__TimeZone: ${CLINIC_TIME_ZONE:-America/Los_Angeles}
+      Demo__Seed: "true"
+      Demo__AllowReset: "true"
+      Sms__FakeFailureRate: "0.04"
+      # nginx (web) reaches the API over the compose network; trust its X-Forwarded-For only from there.
+      Proxy__TrustedNetworks__0: 172.16.0.0/12
+    volumes:
+      - clinic-data:/app/data
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  clinic-data:
